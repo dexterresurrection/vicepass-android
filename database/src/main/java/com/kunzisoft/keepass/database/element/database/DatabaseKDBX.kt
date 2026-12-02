@@ -184,6 +184,14 @@ class DatabaseKDBX : DatabaseVersioned<UUID, UUID, GroupKDBX, EntryKDBX> {
     ) {
         name = databaseName
         kdbxVersion = FILE_VERSION_31
+        // Cloud Pass: новое хранилище — Argon2id 64 МиБ × 3 (KDBX 4, как программа для Windows), а не AES-KDF KDBX 3.1:
+        // файл лежит и в чужих облаках, перебор паролей на видеокартах против Argon2 в разы дороже
+        kdfEngine = KdfFactory.argon2idKdf.apply {
+            parameters = defaultParameters
+            setMemoryUsage(64UL * 1024UL * 1024UL)
+            setKeyRounds(3UL)
+            randomize()
+        }
         val group = createGroup().apply {
             title = rootName
             icon.standard = getStandardIcon(IconImageStandard.FOLDER_ID)

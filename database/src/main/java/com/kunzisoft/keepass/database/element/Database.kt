@@ -215,6 +215,16 @@ open class Database {
             notifyNameChange()
         }
 
+    // Cloud Pass: общие данные программы в Meta/CustomData базы (порядок списков «Пароли» и «Токены»,
+    // docs/SIMPLE-MODE.md). Время правки ставится, чтобы при слиянии побеждала более поздняя версия.
+    fun getMetaCustomData(key: String): String? = mDatabaseKDBX?.customData?.get(key)?.value
+
+    fun putMetaCustomData(key: String, value: String): Boolean {
+        val db = mDatabaseKDBX ?: return false
+        db.customData.put(CustomDataItem(key, value, DateInstant()))
+        return true
+    }
+
     val allowDescription: Boolean
         get() = mDatabaseKDBX != null
 

@@ -43,7 +43,7 @@
     <string name="cp_restore_confirm">Restore v%1$d? The open vault will close and this version becomes the newest on all devices (the current one stays in the history).</string>
     <string name="cp_restore">Restore</string>
     <string name="cp_restored">Version v%1$d restored</string>
-    <string name="cp_conflict_text">Versions usually merge by themselves. If that failed (for example, the master password was changed on another device), choose the main one. The other is kept: the device file as a copy, the server file in the history.</string>
+    <string name="cp_conflict_text">Versions usually merge by themselves. If that failed (for example, the master password was changed on another device), choose the main one. The other is kept as a copy on this device (and, for our cloud, in the version history on the server).</string>
     <string name="cp_take_server">Take from server</string>
     <string name="cp_send_local">Send from device</string>
     <string name="cp_done">Done</string>

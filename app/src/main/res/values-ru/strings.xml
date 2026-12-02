@@ -42,7 +42,7 @@
     <string name="decrypting_db">Расшифровка базы…</string>
     <string name="default_checkbox">База по умолчанию</string>
     <string name="digits">Цифры</string>
-    <string name="html_about_licence">Cloud Pass и Vice Pass — бесплатный менеджер паролей Cloud VPN, &lt;strong&gt;форк KeePassDX&lt;/strong&gt; © %1$d Kunzisoft. Распространяется под лицензией &lt;strong&gt;GPLv3&lt;/strong&gt; без каких-либо гарантий; исходный код форка открыт по той же лицензии. Хранилище шифруется на устройстве мастер-паролем: сервер синхронизации его прочитать не может.</string>
+    <string name="html_about_licence">Cloud Pass и Vice Pass — бесплатный менеджер паролей Cloud VPN, &lt;strong&gt;форк KeePassDX&lt;/strong&gt; © %1$d Kunzisoft. Распространяется под лицензией &lt;strong&gt;GPLv3&lt;/strong&gt; без каких-либо гарантий. Исходный код форка: &lt;a href=\"https://github.com/dexterresurrection/vicepass-android\"&gt;github.com/dexterresurrection/vicepass-android&lt;/a&gt;.</string>
     <string name="select_database_file">Открыть базу паролей</string>
     <string name="entry_accessed">Доступ</string>
     <string name="entry_cancel">Назад</string>
@@ -395,7 +395,7 @@
     <string name="hide_expired_entries_summary">Не показывать записи с истёкшим сроком действия</string>
     <string name="contact">Контактная информация</string>
     <string name="contribution">Помощь проекту</string>
-    <string name="html_about_contribution">Для &lt;strong&gt;сохранения нашей независимости&lt;/strong&gt;, &lt;strong&gt;исправления ошибок&lt;/strong&gt;, &lt;strong&gt;добавления новых функций&lt;/strong&gt; и &lt;strong&gt;поддержания разработки в активном состоянии&lt;/strong&gt;, мы рассчитываем на вашу &lt;strong&gt;поддержку&lt;/strong&gt;.</string>
+    <string name="html_about_contribution">Основа — &lt;strong&gt;KeePassDX&lt;/strong&gt; (Kunzisoft), спасибо авторам. Нашли ошибку в Cloud Pass — напишите в поддержку в кабинете или боте.</string>
     <string name="auto_focus_search_title">Быстрый поиск</string>
     <string name="auto_focus_search_summary">Открывать поисковый запрос при открытии базы</string>
     <string name="remember_database_locations_title">Помнить расположение баз</string>
@@ -649,7 +649,7 @@
     <string name="enable_screenshot_mode_summary">Разрешать сторонним приложениям делать снимки или запись экрана приложения</string>
     <string name="waiting_challenge_request">Ожидание запроса на вызов…</string>
     <string name="waiting_challenge_response">Ожидание ответа на вызов…</string>
-    <string name="html_about_privacy">&lt;strong&gt;Никакие пользовательские данные не собираются&lt;/strong&gt;, это приложение не подключается ни к одному серверу, работает исключительно локально и полностью соблюдает конфиденциальность пользователей.</string>
+    <string name="html_about_privacy">&lt;strong&gt;Пароли шифруются на устройстве&lt;/strong&gt; вашим мастер-паролем. В выбранное облако (наше, Яндекс Диск, Google Диск, GitHub…) уходит только зашифрованный файл — там его никто не прочитает. Данных о вас программа не собирает.</string>
     <string name="auto_type">Автонабор</string>
     <string name="merge_success">Объединение выполнено</string>
     <string name="later">Позже</string>

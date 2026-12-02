@@ -91,9 +91,9 @@
     <string name="decrypting_db">Decrypting database content…</string>
     <string name="default_checkbox">Use as default database</string>
     <string name="digits">Digits</string>
-    <string name="html_about_licence">Cloud Pass and Vice Pass are a free password manager by Cloud VPN, &lt;strong&gt;a fork of KeePassDX&lt;/strong&gt; © %1$d Kunzisoft. Distributed under the &lt;strong&gt;GPLv3&lt;/strong&gt; licence without any warranty; the fork source is open under the same licence. The vault is encrypted on the device with your master password: the sync server cannot read it.</string>
-    <string name="html_about_privacy">&lt;strong&gt;No user data is retrieved&lt;/strong&gt;, this application does not connect to any server, works only locally and fully respects the privacy of users.</string>
-    <string name="html_about_contribution">In order to &lt;strong&gt;keep our freedom&lt;/strong&gt;, &lt;strong&gt;fix bugs&lt;/strong&gt;, &lt;strong&gt;add features&lt;/strong&gt; and &lt;strong&gt;to be always active&lt;/strong&gt;, we count on your &lt;strong&gt;contribution&lt;/strong&gt;.</string>
+    <string name="html_about_licence">Cloud Pass and Vice Pass are a free password manager by Cloud VPN, &lt;strong&gt;a fork of KeePassDX&lt;/strong&gt; © %1$d Kunzisoft. Distributed under the &lt;strong&gt;GPLv3&lt;/strong&gt; licence without any warranty. Source code of the fork: &lt;a href=\"https://github.com/dexterresurrection/vicepass-android\"&gt;github.com/dexterresurrection/vicepass-android&lt;/a&gt;.</string>
+    <string name="html_about_privacy">&lt;strong&gt;Passwords are encrypted on the device&lt;/strong&gt; with your master password. Only the encrypted file goes to the cloud you chose (ours, Yandex Disk, Google Drive, GitHub…); nobody there can read it. The app collects no data about you.</string>
+    <string name="html_about_contribution">Built on &lt;strong&gt;KeePassDX&lt;/strong&gt; by Kunzisoft — thank you. Found a bug in Cloud Pass? Write to our support in the cabinet or the bot.</string>
     <string name="html_about_get_keepro">By purchasing &lt;strong&gt;KeePro Support&lt;/strong&gt;, you directly fund continued active development, future features, and unlock optional visual styles.</string>
     <string name="entry_accessed">Accessed</string>
     <string name="entry_cancel">Cancel</string>

@@ -13,6 +13,7 @@ import com.kunzisoft.keepass.services.DatabaseTaskNotificationService
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.Executors
+import uk.zjd.cloudpass.remote.Remote
 
 /**
  * Облачное хранилище: локальный файл files/cloud/vault.kdbx + синхронизация с pass.zjd.uk (docs/PROTOCOL.md).
@@ -109,7 +110,11 @@ object CloudVault {
         return null
     }
 
-    private fun downloaded(): Pair<PassMeta, ByteArray>? = PassApi.download()?.also { (_, b) ->
+    /** Облако, с которым синхронизируемся (наше, WebDAV, GitHub, файл через Android); null — только на устройстве. */
+    private fun remote(ctx: Context): Remote = uk.zjd.cloudpass.remote.Remotes.current(ctx)
+        ?: throw CabinetError(401, ctx.getString(R.string.cp_need_login))
+
+    private fun downloaded(r: Remote): Pair<PassMeta, ByteArray>? = r.download()?.also { (_, b) ->
         if (!Kdbx.complete(b)) throw CabinetError(502, "Файл с сервера пришёл не целиком — попробуйте ещё раз")
     }
 
@@ -117,18 +122,23 @@ object CloudVault {
      * Чей это файл. Вошли в другой аккаунт — его хранилище своё: файл прежнего откладывается рядом (vault-<аккаунт>.kdbx)
      * и вернётся вместе с ним. Менять файл можно только при закрытой базе ([canSwap]).
      */
-    private fun bind(ctx: Context, canSwap: Boolean) {
-        val sub = PassApi.account()
+    private fun bind(ctx: Context, canSwap: Boolean, r: Remote) {
+        val sub = r.account()
         val cur = account(ctx)
         if (cur == sub) return
-        if (cur.isNotEmpty()) {
+        // файлы раскладываются по аккаунтам только между аккаунтами нашего облака; сменили облако — файл тот же,
+        // он уедет в новое (или сольётся с тем, что там уже есть)
+        // Аккаунт нашего облака сменился (даже если между ними было другое облако) — файл прежнего откладывается.
+        val ours = { a: String -> a.isNotEmpty() && !a.contains('-') }
+        val lastOurs = root(ctx).getString("ours_account", "").orEmpty().ifEmpty { cur.takeIf(ours).orEmpty() }
+        if (ours(sub) && lastOurs.isNotEmpty() && lastOurs != sub) {
             if (!canSwap) throw CabinetError(409, ctx.getString(R.string.cp_other_account))
             val f = file(ctx)
-            if (f.exists() && !f.renameTo(File(dir(ctx), "vault-${cur.take(12)}.kdbx"))) throw java.io.IOException("файл хранилища занят")
+            if (f.exists() && !f.renameTo(File(dir(ctx), "vault-${lastOurs.take(12)}.kdbx"))) throw java.io.IOException("файл хранилища занят")
             dropRemote(ctx)
             File(dir(ctx), "vault-${sub.take(12)}.kdbx").takeIf { it.exists() }?.renameTo(f)
         }
-        root(ctx).edit().putString("account", sub).commit()
+        root(ctx).edit().putString("account", sub).apply { if (ours(sub)) putString("ours_account", sub) }.commit()
     }
 
     // ── открытие ──
@@ -140,11 +150,12 @@ object CloudVault {
     fun prepareOpen(ctx: Context, loaded: Boolean = false): Opening = synchronized(lock) { prepareLocked(ctx, loaded) }
 
     private fun prepareLocked(ctx: Context, loaded: Boolean): Opening {
-        Cabinet.init(ctx)
         val f = file(ctx)
-        if (loaded) return Opening.READY
-        if (!Cabinet.loggedIn) return if (f.exists()) Opening.READY else Opening.LOGIN
-        val m = try { bind(ctx, true); PassApi.meta() } catch (e: Exception) {
+        // база открыта (даже если экран об этом ещё не знает) — файл под ней не трогаем: новое придёт через pull и слияние
+        if (loaded || open) return Opening.READY
+        if (!uk.zjd.cloudpass.remote.Remotes.configured(ctx)) return if (f.exists()) Opening.READY else Opening.LOGIN
+        val r = remote(ctx)
+        val m = try { bind(ctx, true, r); r.meta() } catch (e: Exception) {
             setState(ctx, error = ctx.getString(R.string.cp_offline, e.message.orEmpty()))
             if (f.exists()) return Opening.OFFLINE
             throw e
@@ -152,14 +163,14 @@ object CloudVault {
         setState(ctx, reload = 0, reloadSha = "")
         when {
             m == null && !f.exists() -> return Opening.NO_VAULT
-            m == null || (m.version == base(ctx) && dirty(ctx)) -> push(ctx)
+            m == null || (m.version == base(ctx) && dirty(ctx)) -> pushLocked(ctx)
             !f.exists() || (m.version != base(ctx) && !dirty(ctx)) -> { // своего нет или правок нет — берём серверное
-                val (meta, data) = downloaded() ?: return if (f.exists()) Opening.READY else Opening.NO_VAULT
+                val (meta, data) = downloaded(r) ?: return if (f.exists()) Opening.READY else Opening.NO_VAULT
                 writeAtomic(f, data)
                 setState(ctx, base = meta.version, baseSha = hex(data), pending = 0, error = "", synced = true)
             }
             m.version != base(ctx) -> { // правки с обеих сторон — сольём, когда база откроется
-                val (meta, data) = downloaded() ?: return Opening.READY
+                val (meta, data) = downloaded(r) ?: return Opening.READY
                 writeAtomic(remoteFile(ctx, meta.version), data)
                 setState(ctx, pending = meta.version, error = "")
             }
@@ -177,20 +188,21 @@ object CloudVault {
 
     private fun pushLocked(ctx: Context) {
         val f = file(ctx)
-        if (!Cabinet.loggedIn || !f.exists()) return
+        if (!uk.zjd.cloudpass.remote.Remotes.configured(ctx) || !f.exists()) return
         try {
-            bind(ctx, false)
+            val rm = remote(ctx)
+            bind(ctx, false, rm)
             val data = readComplete(f) ?: throw CabinetError(500, ctx.getString(R.string.cp_incomplete))
             val sum = hex(data)
             if (sum == baseSha(ctx) && base(ctx) > 0) return
             if (reload(ctx) > 0 && sum == reloadSha(ctx)) return // это серверная версия, база её ещё перечитывает
-            when (val r = PassApi.upload(data, base(ctx), device())) {
+            when (val r = rm.upload(data, base(ctx), device())) {
                 is PutResult.Ok -> setState(ctx, base = r.meta.version, baseSha = sum, pending = 0, error = "", synced = true)
                 is PutResult.Conflict -> if (r.current == null) { // на сервере хранилища больше нет — начинаем с первой версии
-                    (PassApi.upload(data, 0, device()) as? PutResult.Ok)
+                    (rm.upload(data, 0, device()) as? PutResult.Ok)
                         ?.let { setState(ctx, base = it.meta.version, baseSha = sum, error = "", synced = true) }
                 } else {
-                    val (meta, remote) = downloaded() ?: return
+                    val (meta, remote) = downloaded(rm) ?: return
                     writeAtomic(remoteFile(ctx, meta.version), remote)
                     setState(ctx, pending = meta.version, reload = 0, reloadSha = "", error = "")
                     main.post { startMerge(ctx) } // база закрыта — служба откажется (refused), сольём при следующем открытии
@@ -253,8 +265,9 @@ object CloudVault {
                 if (v > 0) {
                     if (success) {
                         remoteFile(app, v).delete()
-                        if (v > base(app)) setState(app, base = v, error = "")
-                        if (pending(app) > v) startMerge(app) // пока сливали, на сервере появилась ещё одна
+                        // версия v теперь учтена в базе (номера сравниваем только на равенство: у других облаков это хеш метки)
+                        if (v != base(app)) setState(app, base = v, error = "")
+                        if (pending(app) != 0L && pending(app) != v) startMerge(app) // пока сливали, в облаке появилась ещё одна
                         else { setState(app, pending = 0); io.execute { push(app) } }
                     } else {
                         setState(app, error = app.getString(R.string.cp_merge_failed))
@@ -273,8 +286,7 @@ object CloudVault {
     fun pullIfChanged(ctx: Context, fileUri: Uri?) {
         val app = ctx.applicationContext
         if (!isCloud(app, fileUri) || System.currentTimeMillis() - lastPull < 30_000) return
-        Cabinet.init(app)
-        if (!Cabinet.loggedIn) return
+        if (!uk.zjd.cloudpass.remote.Remotes.configured(app)) return
         lastPull = System.currentTimeMillis()
         io.execute { pull(app) }
     }
@@ -286,11 +298,12 @@ object CloudVault {
     private fun pullLocked(app: Context) {
         if (!open) { prepareLocked(app, false); return } // база закрыта — файл можно просто обновить
         try {
-            bind(app, false)
-            val m = PassApi.meta()
+            val r = remote(app)
+            bind(app, false, r)
+            val m = r.meta()
             if (m == null || m.version == base(app)) { if (m == null || dirty(app)) push(app) else setState(app, error = "", synced = true); return }
             if (reload(app) == m.version) return
-            val (meta, data) = downloaded() ?: return
+            val (meta, data) = downloaded(r) ?: return
             if (dirty(app)) {
                 writeAtomic(remoteFile(app, meta.version), data)
                 setState(app, pending = meta.version, reload = 0, reloadSha = "")
@@ -334,9 +347,10 @@ object CloudVault {
 
     private fun replaceLocalLocked(ctx: Context, version: Long?) {
         val app = ctx.applicationContext
-        bind(app, true)
-        val cur = PassApi.meta()?.version ?: throw CabinetError(404, app.getString(R.string.cp_no_server_vault))
-        val data = if (version == null) downloaded()?.second ?: throw CabinetError(404, app.getString(R.string.cp_no_server_vault))
+        val r = remote(app)
+        bind(app, true, r)
+        val cur = r.meta()?.version ?: throw CabinetError(404, app.getString(R.string.cp_no_server_vault))
+        val data = if (version == null) downloaded(r)?.second ?: throw CabinetError(404, app.getString(R.string.cp_no_server_vault))
         else PassApi.historyGet(version)
         if (!Kdbx.complete(data)) throw CabinetError(502, app.getString(R.string.cp_incomplete))
         keepCopy(app)
@@ -356,8 +370,13 @@ object CloudVault {
 
     private fun replaceServerLocked(ctx: Context) {
         val app = ctx.applicationContext
-        bind(app, false)
-        val cur = PassApi.meta()?.version ?: 0
+        val r = remote(app)
+        bind(app, false, r)
+        val cur = r.meta()?.version ?: 0
+        // у облаков без истории версий (WebDAV, GitHub, файл) облачная копия перед заменой остаётся рядом на устройстве
+        if (!r.hasHistory && cur != 0L) r.download()?.second?.takeIf { Kdbx.complete(it) }?.let {
+            writeAtomic(File(dir(app), "vault-cloud-${System.currentTimeMillis()}.kdbx"), it)
+        }
         dropRemote(app)
         setState(app, base = cur, baseSha = "", pending = 0, reload = 0, reloadSha = "", error = "")
         push(app)

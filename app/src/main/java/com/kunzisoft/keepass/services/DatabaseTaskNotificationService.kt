@@ -358,6 +358,7 @@ open class DatabaseTaskNotificationService : LockNotificationService(), Progress
                         intent.getParcelableExtraCompat<android.net.Uri>(DATABASE_URI_KEY))) null
                 else buildDatabaseMergeActionTask(intent, database)
             ACTION_DATABASE_IMPORT_TASK -> buildDatabaseImportActionTask(intent, database)
+            uk.zjd.cloudpass.home.HomeOpsRunnable.ACTION -> buildCloudPassHomeTask(intent, database)
             ACTION_DATABASE_RELOAD_TASK -> buildDatabaseReloadActionTask(database)
             ACTION_DATABASE_ASSIGN_CREDENTIAL_TASK -> buildDatabaseAssignCredentialActionTask(intent, database)
             ACTION_DATABASE_CREATE_GROUP_TASK -> buildDatabaseCreateGroupActionTask(intent, database)
@@ -952,6 +953,30 @@ open class DatabaseTaskNotificationService : LockNotificationService(), Progress
             sourceUri = source,
             fileName = intent.getStringExtra(IMPORT_FILE_NAME_KEY).orEmpty(),
             save = !database.isReadOnly,
+            afterActionNodesFinish = AfterActionNodesRunnable(),
+            challengeResponseRetriever = { hardwareKey, seed ->
+                retrieveResponseFromChallenge(hardwareKey, seed)
+            }
+        )
+    }
+
+    /** Cloud Pass: простой режим — добавление записей и порядок списков одним сохранением (uk.zjd.cloudpass.home). */
+    private fun buildCloudPassHomeTask(
+        intent: Intent,
+        database: ContextualDatabase
+    ): ActionRunnable? {
+        val op = intent.getStringExtra(uk.zjd.cloudpass.home.HomeOpsRunnable.KEY_OP) ?: return null
+        @Suppress("DEPRECATION")
+        val entries: List<EntryInfo> = intent.getParcelableArrayListExtra<EntryInfo>(uk.zjd.cloudpass.home.HomeOpsRunnable.KEY_ENTRIES)
+            ?: emptyList()
+        return uk.zjd.cloudpass.home.HomeOpsRunnable(
+            context = this,
+            database = database,
+            op = op,
+            entries = entries,
+            tab = intent.getStringExtra(uk.zjd.cloudpass.home.HomeOpsRunnable.KEY_TAB).orEmpty(),
+            ids = intent.getStringArrayListExtra(uk.zjd.cloudpass.home.HomeOpsRunnable.KEY_IDS) ?: emptyList(),
+            save = !database.isReadOnly && intent.getBooleanExtra(SAVE_DATABASE_KEY, true),
             afterActionNodesFinish = AfterActionNodesRunnable(),
             challengeResponseRetriever = { hardwareKey, seed ->
                 retrieveResponseFromChallenge(hardwareKey, seed)

@@ -141,7 +141,8 @@ class SetMainCredentialViewModel : ViewModel() {
                 && !keyFileChecked
                 && !hardwareKeyChecked) {
                 _confirmationState.value = ConfirmationState.Showing(ConfirmationType.EMPTY_PASSWORD)
-            } else if (hardwareKey != null && !isHardwareKeyAvailable(hardwareKey!!)) {
+            } else if (hardwareKeyChecked && hardwareKey != null && !isHardwareKeyAvailable(hardwareKey!!)) {
+                // Cloud Pass: проверяем ключ, только если галочка стоит (иначе «нужен драйвер» не давал пройти без ключа)
                 _validationError.emit(ValidationError.HardwareDriverRequired(hardwareKey.toString()))
             } else {
                 confirmMainCredential()

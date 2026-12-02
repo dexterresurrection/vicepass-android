@@ -186,6 +186,7 @@ class GroupActivity : DatabaseLockActivity() {
                 applicationContext.startDatabaseService(Bundle().apply {
                     putParcelable(DatabaseTaskNotificationService.DATABASE_URI_KEY, source)
                     putString(DatabaseTaskNotificationService.IMPORT_FILE_NAME_KEY, name)
+                    putBoolean(DatabaseTaskNotificationService.SAVE_DATABASE_KEY, true) // сразу и в облако
                 }, DatabaseTaskNotificationService.ACTION_DATABASE_IMPORT_TASK)
             }
         }
@@ -1276,6 +1277,10 @@ class GroupActivity : DatabaseLockActivity() {
                 // Load the previous group
                 mGroupViewModel.loadPreviousGroup()
             }
+            mGroupViewModel.isCurrentGroupIsRoot && intent.getBooleanExtra(CP_FROM_HOME, false) -> {
+                // Cloud Pass: «Расширенный режим» открыт с главного экрана — назад на него
+                finish()
+            }
             mGroupViewModel.isCurrentGroupIsRoot -> {
                 // In root, lock if needed
                 mSearchViewModel.clearSearch()
@@ -1341,13 +1346,29 @@ class GroupActivity : DatabaseLockActivity() {
             database: ContextualDatabase,
             autoSearch: Boolean = false
         ) {
+            // Cloud Pass: обычное открытие — простой главный экран «Пароли / Токены» (docs/SIMPLE-MODE.md);
+            // группы и всё остальное KeePassDX — «Расширенный режим» под шестерёнкой (launchClassic)
+            if (database.loaded) {
+                if (TimeoutHelper.checkTimeAndLockIfTimeout(context)) uk.zjd.cloudpass.home.HomeActivity.launch(context)
+            }
+        }
+
+        /** Cloud Pass: прежний экран групп KeePassDX («Расширенный режим»). */
+        fun launchClassic(
+            context: Context,
+            database: ContextualDatabase,
+            autoSearch: Boolean = false
+        ) {
             if (database.loaded) {
                 checkTimeAndBuildIntent(context) { intent ->
                     intent.addAutoSearch(autoSearch)
+                    intent.putExtra(CP_FROM_HOME, true)
                     context.startActivity(intent)
                 }
             }
         }
+
+        private const val CP_FROM_HOME = "cp_from_home"
 
         /*
          * -------------------------

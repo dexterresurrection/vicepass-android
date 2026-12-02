@@ -20,8 +20,8 @@ android {
         minSdk = 23
         targetSdk = 36
         // версия: -PcpVersionCode / -PcpVersionName (сборка на раннере), по умолчанию — ниже
-        versionCode = (project.findProperty("cpVersionCode") as String?)?.toInt() ?: 3
-        versionName = (project.findProperty("cpVersionName") as String?) ?: "0.1.2"
+        versionCode = (project.findProperty("cpVersionCode") as String?)?.toInt() ?: 4
+        versionName = (project.findProperty("cpVersionName") as String?) ?: "0.2.0"
         // основа: KeePassDX 4.5.8 (GPLv3), исходники форка — docs/SOURCE.md
         multiDexEnabled = true
 
@@ -148,6 +148,9 @@ dependencies {
     implementation(libs.chroma)
     implementation(libs.taptargetview)
     implementation(libs.commons.io)
+    // Cloud Pass: QR-коды двухфакторной защиты (Apache-2.0). core 3.3.0 — без Java 8 API, minSdk 23
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0") { isTransitive = false }
+    implementation("com.google.zxing:core:3.3.0")
     // Credentials
     implementation(libs.nbvcxz)
     implementation(libs.androidx.credentials)

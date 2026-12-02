@@ -35,6 +35,8 @@ class CloudAccountActivity : StylishActivity() {
     private lateinit var status: TextView
     private lateinit var account: TextView
     private lateinit var loginBtn: Button
+    private lateinit var historyBtn: Button
+    private lateinit var cloudLine: TextView
     private lateinit var col: LinearLayout
     private val listener: () -> Unit = { render() }
 
@@ -66,10 +68,14 @@ class CloudAccountActivity : StylishActivity() {
         col.addView(account)
         status = text(14f)
         col.addView(status)
+        cloudLine = text(14f)
+        col.addView(cloudLine)
+        col.addView(button(getString(R.string.cp_change_cloud)) { startActivity(Intent(this, CloudSetupActivity::class.java)) })
         loginBtn = button("", primary = true) { if (Cabinet.loggedIn) confirmLogout() else login() }
         col.addView(loginBtn)
         col.addView(button(getString(R.string.cp_sync_now)) { syncNow() })
-        col.addView(button(getString(R.string.cp_history)) { history() })
+        historyBtn = button(getString(R.string.cp_history)) { history() }
+        col.addView(historyBtn)
         col.addView(button(getString(R.string.cp_conflict)) { conflict() })
         col.addView(button(getString(R.string.cp_check_update)) {
             Updater.offer(this, force = true) { toast(getString(R.string.cp_no_update)) }
@@ -126,16 +132,23 @@ class CloudAccountActivity : StylishActivity() {
     private fun toast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
 
     private fun render() {
+        val kind = uk.zjd.cloudpass.remote.Remotes.kind(this)
+        val ours = kind == uk.zjd.cloudpass.remote.Remotes.OURS
+        cloudLine.text = getString(R.string.cp_cloud_where, if (ours) getString(R.string.cp_cloud_ours, Brand.get(this).serviceName)
+            else uk.zjd.cloudpass.remote.Remotes.label(this))
+        loginBtn.visibility = if (ours) android.view.View.VISIBLE else android.view.View.GONE
+        historyBtn.visibility = loginBtn.visibility
         val logged = Cabinet.loggedIn
         loginBtn.text = getString(if (logged) R.string.cp_logout else R.string.cp_login)
-        if (!logged) account.text = getString(R.string.cp_not_logged)
+        if (!ours) account.text = ""
+        else if (!logged) account.text = getString(R.string.cp_not_logged)
         else if (account.text.isNullOrEmpty() || account.text == getString(R.string.cp_not_logged)) account.text = getString(R.string.cp_logged)
         val parts = mutableListOf<String>()
         val f = CloudVault.file(this)
         parts += if (f.exists()) getString(R.string.cp_local_vault, android.text.format.Formatter.formatShortFileSize(this, f.length()))
         else getString(R.string.cp_no_local_vault)
         val v = CloudVault.base(this)
-        if (v > 0) parts += getString(R.string.cp_server_version, v)
+        if (ours && v > 0) parts += getString(R.string.cp_server_version, v)
         val last = CloudVault.lastSync(this)
         if (last > 0) parts += getString(R.string.cp_last_sync, DateUtils.getRelativeTimeSpanString(last))
         if (f.exists() && CloudVault.dirty(this)) parts += getString(R.string.cp_unsent)
@@ -146,46 +159,12 @@ class CloudAccountActivity : StylishActivity() {
     // ── вход по коду устройства ──
 
     private fun login() {
-        io.execute {
-            val code = try { Cabinet.deviceRequest() } catch (e: Exception) {
-                main.post { toast(e.message ?: "Ошибка") }; return@execute
-            }
-            main.post { showCode(code) }
-        }
-    }
-
-    private fun showCode(code: DeviceCode) {
-        var alive = true
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
-        box.addView(text(14f).apply { text = getString(R.string.cp_code_hint) })
-        box.addView(text(30f, true).apply { text = code.userCode; gravity = Gravity.CENTER; setTextIsSelectable(true) })
-        box.addView(button(getString(R.string.cp_open_cabinet), primary = true) { open(code.verificationUrl) })
-        code.telegramUrl?.let { url -> box.addView(button(getString(R.string.cp_open_telegram)) { open(url) }) }
-        val dlg = AlertDialog.Builder(this).setTitle(R.string.cp_login).setView(box)
-            .setNegativeButton(android.R.string.cancel) { _, _ -> alive = false }
-            .setOnDismissListener { alive = false }
-            .show()
-        val until = System.currentTimeMillis() + code.expiresIn * 1000L
-        io.execute {
-            while (alive && System.currentTimeMillis() < until) {
-                Thread.sleep(code.interval * 1000L)
-                if (!alive) return@execute
-                when (try { Cabinet.devicePoll(code.token) } catch (e: Exception) { main.post { toast(e.message ?: "") }; PollState.EXPIRED }) {
-                    PollState.DONE -> {
-                        // сразу проверим, пускает ли сервер хранилища
-                        val err = try { PassApi.forget(); PassApi.meta(); null } catch (e: Exception) { e.message }
-                        main.post {
-                            dlg.dismiss()
-                            toast(err?.let { getString(R.string.cp_login_ok_but, it) } ?: getString(R.string.cp_login_ok))
-                            render()
-                            io.execute { val n = Cabinet.accountName(); main.post { if (n.isNotEmpty()) account.text = getString(R.string.cp_account_name, n) } }
-                        }
-                        return@execute
-                    }
-                    PollState.EXPIRED -> { main.post { dlg.dismiss(); toast(getString(R.string.cp_code_expired)) }; return@execute }
-                    PollState.PENDING -> {}
-                }
-            }
+        LoginFlow.start(this) { ok ->
+            if (!ok) return@start
+            uk.zjd.cloudpass.remote.Remotes.set(this, uk.zjd.cloudpass.remote.Remotes.OURS, null)
+            render()
+            io.execute { val n = Cabinet.accountName(); main.post { if (n.isNotEmpty()) account.text = getString(R.string.cp_account_name, n) } }
+            CloudVault.syncNow(this) { render() }
         }
     }
 
@@ -202,7 +181,7 @@ class CloudAccountActivity : StylishActivity() {
     // ── синхронизация, версии, конфликт ──
 
     private fun needLogin(): Boolean {
-        if (Cabinet.loggedIn) return false
+        if (uk.zjd.cloudpass.remote.Remotes.configured(this)) return false
         toast(getString(R.string.cp_need_login)); return true
     }
 

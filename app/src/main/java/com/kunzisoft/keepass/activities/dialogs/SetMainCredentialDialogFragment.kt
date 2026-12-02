@@ -38,6 +38,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.textfield.TextInputLayout
 import com.kunzisoft.keepass.R
+import com.kunzisoft.keepass.utils.AppUtil.openExternalApp
 import com.kunzisoft.keepass.activities.helpers.ExternalFileHelper
 import com.kunzisoft.keepass.activities.helpers.ExternalFileHelper.createFile
 import com.kunzisoft.keepass.activities.helpers.ExternalFileHelper.registerCreateDatabaseFile
@@ -215,13 +216,34 @@ class SetMainCredentialDialogFragment : DatabaseDialogFragment() {
 
             hardwareKeySelectionView.selectionListener = { hardwareKey ->
                 hardwareKeyCheckBox.isChecked = true
-                hardwareKeySelectionView.error =
-                    if (!HardwareKeyActivity.isHardwareKeyAvailable(requireActivity(), hardwareKey)) {
-                        // show hardware driver dialog if required
-                        getString(R.string.error_driver_required, hardwareKey.toString())
-                    } else {
-                        null
-                    }
+                hardwareKeySelectionView.error = null
+                if (!HardwareKeyActivity.isHardwareKeyAvailable(requireActivity(), hardwareKey)) {
+                    // Cloud Pass: нет драйвера — спросить сразу: поставить или продолжить без ключа.
+                    // Раньше ошибка оставалась висеть даже без галочки, и мастер приходилось начинать заново.
+                    AlertDialog.Builder(requireContext())
+                        .setMessage(getString(R.string.error_driver_required, hardwareKey.toString()) + "\n\n" +
+                            getString(R.string.cp_hw_driver_text))
+                        .setPositiveButton(R.string.download) { _, _ ->
+                            requireContext().openExternalApp(
+                                getString(R.string.key_driver_app_id),
+                                getString(R.string.key_driver_url)
+                            )
+                            hardwareKeySelectionView.error = getString(R.string.error_driver_required, hardwareKey.toString())
+                        }
+                        .setNegativeButton(R.string.cp_hw_without) { _, _ ->
+                            hardwareKeyCheckBox.isChecked = false
+                            hardwareKeySelectionView.error = null
+                        }
+                        .setOnCancelListener {
+                            hardwareKeyCheckBox.isChecked = false
+                            hardwareKeySelectionView.error = null
+                        }
+                        .show()
+                }
+            }
+            // Cloud Pass: сняли галочку — ошибка ключа больше не мешает
+            hardwareKeyCheckBox.setOnCheckedChangeListener { _, checked ->
+                if (!checked) hardwareKeySelectionView.error = null
             }
 
             val dialog = builder.create()
