@@ -11,7 +11,11 @@ import com.kunzisoft.keepass.settings.PreferencesUtil
 import uk.zjd.cvdesign.CvTheme
 import uk.zjd.cvdesign.CvThemeButton
 
-/** Кнопка темы набора (G3) в шапке: нажатие — следующая тема, долгое — список. Все темы KeePassDX — в настройках. */
+/**
+ * Кнопка темы набора (G3) в шапке: нажатие — следующий пункт, долгое — список. В списке набора (aed73aa) после пяти
+ * тем — новогодние (CvThemeChoice: xmas-night, xmas-day, vice-xmas-night, vice-xmas-day): кнопка сама ставит праздник
+ * (CvSeason, его хранит Holiday), а сюда отдаёт только базовую тему. Все темы KeePassDX — в настройках.
+ */
 object Themes {
     private fun parts(t: CvTheme): Pair<Int, Int> = when (t) {
         CvTheme.DARK -> R.string.list_style_name_light to R.string.list_style_brightness_night

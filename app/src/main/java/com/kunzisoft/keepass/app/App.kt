@@ -34,10 +34,14 @@ class App : MultiDexApplication() {
 
     override fun onCreate() {
         super.onCreate()
+        // статистика приложений (раздел «📱 Приложения» в панели): только с согласия, без IP, аккаунта и содержимого хранилища
+        uk.zjd.appstat.AppStat.init(this, "pass", uk.zjd.cloudpass.Brand.get(this).line, com.kunzisoft.keepass.BuildConfig.VERSION_NAME)
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(AppLifecycleObserver)
 
         Stylish.load(this)
+        // новогодние темы (праздник = тема на выбор) и значок на рабочем столе по теме
+        uk.zjd.cloudpass.Holiday.init(this)
     }
 }
 

@@ -20,8 +20,8 @@ android {
         minSdk = 23
         targetSdk = 36
         // версия: -PcpVersionCode / -PcpVersionName (сборка на раннере), по умолчанию — ниже
-        versionCode = (project.findProperty("cpVersionCode") as String?)?.toInt() ?: 4
-        versionName = (project.findProperty("cpVersionName") as String?) ?: "0.2.0"
+        versionCode = (project.findProperty("cpVersionCode") as String?)?.toInt() ?: 5
+        versionName = (project.findProperty("cpVersionName") as String?) ?: "0.2.1"
         // основа: KeePassDX 4.5.8 (GPLv3), исходники форка — docs/SOURCE.md
         multiDexEnabled = true
 

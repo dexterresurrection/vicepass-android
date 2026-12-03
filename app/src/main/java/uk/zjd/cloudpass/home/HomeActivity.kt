@@ -210,6 +210,9 @@ class HomeActivity : DatabaseLockActivity() {
         renderTabChrome()
     }
 
+    /** Новогодняя тема (Holiday): гирлянда свисает из-под вкладок «Пароли / Токены». */
+    fun xmasAnchor(): View? = if (::tabs.isInitialized) tabs else null
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val search = menu.add(Menu.NONE, MENU_SEARCH, 0, R.string.cp_search).setIcon(R.drawable.ic_search_white_24dp)
         searchItem = search

@@ -1,12 +1,16 @@
 // Кнопка быстрой смены темы — обычные View (Android). Значок и поведение те же, что у web/cv-theme.js и Compose:
-// нажатие — следующая тема (её имя на секунду рядом), долгое нажатие — список. Место — справа в верхней панели главного
-// экрана; одна на экран. В модуле (CvHostTheme.hosted(me)) кнопки нет: тему задаёт хост.
+// нажатие — следующий пункт списка тем (его имя на секунду рядом), долгое нажатие — список. Место — справа в верхней
+// панели главного экрана; одна на экран. В модуле (CvHostTheme.hosted(me)) кнопки нет: тему задаёт хост.
+// В списке после обычных тем — новогодние (CvThemeChoice): выбор новогодней ставит её базовую тему (onPick) и праздник
+// CvSeason ON, выбор обычной — праздник OFF; праздник программа сохраняет в CvSeason.onChange. В новогодней теме
+// под списком — «Снег и огоньки».
 //
 //   toolbar.addView(CvThemeButton(this).apply {
 //       me = "vpn"                                       // имя программы (как в CvHostTheme)
 //       current = { prefs.theme }                        // CvTheme
 //       onPick = { prefs.theme = it; CvHostTheme.set("vpn", it); CvFf7Views.refresh() }
 //       allowed = { CvTheme.ORDER }                      // если программа знает не все темы
+//       xmas = true                                      // новогодние пункты (false — программа праздник не рисует)
 //   })
 // В меню панели (пункт с android:icon="@drawable/cv_ic_theme"): CvThemeButton.choose(activity, current, allowed, onPick).
 package uk.zjd.cvdesign
@@ -19,6 +23,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
@@ -37,8 +42,11 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
     /** Темы, которые программа умеет. */
     var allowed: () -> List<CvTheme> = { CvTheme.ORDER }
         set(v) { field = v; update() }
-    /** Выбор человека: сохранить и применить. */
+    /** Выбор человека: сохранить и применить тему (праздник ставит сама кнопка через CvSeason). */
     var onPick: (CvTheme) -> Unit = {}
+    /** Новогодние пункты в списке и по кругу. */
+    var xmas: Boolean = true
+        set(v) { field = v; update() }
     /** Цвет значка; null — из темы экрана (colorControlNormal). */
     var tint: Int? = null
         set(v) { field = v; invalidate() }
@@ -49,6 +57,9 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
     private val rect = RectF()
     private val star = Path()
     private var unhook: (() -> Unit)? = null
+    private var unhookSeason: (() -> Unit)? = null
+
+    private fun choices(): List<CvThemeChoice> = CvThemeChoice.list(allowed(), xmas && !CvSeason.hosted())
 
     init {
         isClickable = true
@@ -56,24 +67,25 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
         val tv = TypedValue()
         if (context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) setBackgroundResource(tv.resourceId)
         setOnClickListener {
-            val t = CvTheme.next(current(), allowed())
-            if (t == current()) return@setOnClickListener
-            onPick(t)
+            val cur = CvThemeChoice.current(current())
+            val n = CvThemeChoice.next(cur, choices())
+            if (n == cur) return@setOnClickListener
+            CvThemeChoice.pick(n, current(), allowed(), onPick)
             update()
-            Toast.makeText(context.applicationContext, t.title(russian(context)), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context.applicationContext, n.title(russian(context)), Toast.LENGTH_SHORT).show()
         }
         setOnLongClickListener {
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            choose(this, current(), allowed()) { onPick(it); update() }
+            choose(this, current(), allowed(), xmas) { onPick(it); update() }
             true
         }
     }
 
     /** Тема сменилась не этой кнопкой. */
     fun update() {
-        val show = !CvHostTheme.hosted(me) && allowed().size > 1
+        val show = !CvHostTheme.hosted(me) && choices().size > 1
         visibility = if (show) VISIBLE else GONE
-        contentDescription = (if (russian(context)) "Тема: " else "Theme: ") + current().title(russian(context))
+        contentDescription = (if (russian(context)) "Тема: " else "Theme: ") + CvThemeChoice.current(current()).title(russian(context))
         invalidate()
     }
 
@@ -85,12 +97,15 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         unhook = CvHostTheme.onChange { post { update() } }
+        unhookSeason = CvSeason.onChange { post { update() } }
         update()
     }
 
     override fun onDetachedFromWindow() {
         unhook?.invoke()
         unhook = null
+        unhookSeason?.invoke()
+        unhookSeason = null
         super.onDetachedFromWindow()
     }
 
@@ -128,7 +143,7 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
         val r = 4.5f * u
         val x = 20 * u
         val y = 20 * u
-        fill.shader = LinearGradient(x - r, y - r, x + r, y + r, colors(current()), null, Shader.TileMode.CLAMP)
+        fill.shader = LinearGradient(x - r, y - r, x + r, y + r, colors(CvThemeChoice.current(current())), null, Shader.TileMode.CLAMP)
         canvas.drawCircle(x, y, r, fill)
         line.color = 0xD9FFFFFF.toInt()
         line.strokeWidth = 1.2f * u
@@ -157,16 +172,32 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
             CvTheme.LIGHT -> intArrayOf(0xFFFFFFFF.toInt(), 0xFFC9D4E6.toInt())
         }
 
-        /** Список тем у [anchor] (долгое нажатие, пункт меню). */
-        fun choose(anchor: View, current: CvTheme, allowed: List<CvTheme>, onPick: (CvTheme) -> Unit) {
+        /** Точка пункта списка (новогодние — свои цвета). */
+        fun colors(c: CvThemeChoice): IntArray = IntArray(c.dot.size) { c.dot[it].toInt() }
+
+        private const val SEASON_FX = 1001
+
+        /** Список тем у [anchor] (долгое нажатие, пункт меню): обычные, под чертой новогодние, в новогодней — «Снег и огоньки». */
+        fun choose(anchor: View, current: CvTheme, allowed: List<CvTheme>, onPick: (CvTheme) -> Unit) =
+            choose(anchor, current, allowed, true, onPick)
+
+        /** [xmas] = false — без новогодних пунктов. */
+        fun choose(anchor: View, current: CvTheme, allowed: List<CvTheme>, xmas: Boolean, onPick: (CvTheme) -> Unit) {
             val ru = russian(anchor.context)
             val menu = PopupMenu(anchor.context, anchor, Gravity.END)
-            val list = CvTheme.ORDER.filter { it in allowed }
-            list.forEachIndexed { i, t -> menu.menu.add(1, i, i, t.title(ru)).isChecked = t == current }
+            val list = CvThemeChoice.list(allowed, xmas && !CvSeason.hosted())
+            val cur = CvThemeChoice.current(current)
+            list.forEachIndexed { i, c -> menu.menu.add(if (c.xmas) 2 else 1, i, i, (if (c.xmas) "🎄 " else "") + c.title(ru)) }
             menu.menu.setGroupCheckable(1, true, true)
-            list.indexOf(current).takeIf { it >= 0 }?.let { menu.menu.getItem(it).isChecked = true }
+            menu.menu.setGroupCheckable(2, true, true)
+            list.indexOf(cur).takeIf { it >= 0 }?.let { menu.menu.getItem(it).isChecked = true }
+            if (cur.xmas && !CvSeason.hosted()) menu.menu.add(3, SEASON_FX, 100, CvSeason.fxTitle(ru)).apply { isCheckable = true; isChecked = CvSeason.fx }
+            if (Build.VERSION.SDK_INT >= 28) menu.menu.setGroupDividerEnabled(true)
             menu.setOnMenuItemClickListener { item ->
-                list.getOrNull(item.itemId)?.let { if (it != current) onPick(it) }
+                when (item.itemId) {
+                    SEASON_FX -> CvSeason.setFx(!CvSeason.fx)
+                    else -> list.getOrNull(item.itemId)?.let { if (it != cur) CvThemeChoice.pick(it, current, allowed, onPick) }
+                }
                 true
             }
             menu.show()
@@ -174,6 +205,6 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
 
         /** Список тем для пункта меню панели. */
         fun choose(activity: Activity, current: CvTheme, allowed: List<CvTheme> = CvTheme.ORDER, onPick: (CvTheme) -> Unit) =
-            choose(activity.window.decorView.findViewById<View>(android.R.id.content), current, allowed, onPick)
+            choose(activity.window.decorView.findViewById<View>(android.R.id.content), current, allowed, true, onPick)
     }
 }

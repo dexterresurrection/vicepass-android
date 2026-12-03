@@ -78,6 +78,9 @@
         android:theme="@style/KeepassDXStyle.Night"
         tools:targetApi="s"
         tools:ignore="CredentialDependency">
+
+        <!-- статистика приложений: суточная сводка (только с согласия человека) -->
+        <service android:name="uk.zjd.appstat.AppStatJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <meta-data
             android:name="com.google.android.backup.api_key"
             android:value="${googleAndroidBackupAPIKey}" />
@@ -100,7 +103,10 @@
                 <data android:scheme="otpauth-migration" />
             </intent-filter>
         </activity>
-        <!-- Cloud Pass / Vice Pass: значок линии. Vice-APK меняет enabled местами -->
+        <!-- Cloud Pass / Vice Pass: значок линии и темы. Vice-APK меняет enabled у CloudLauncher и ViceLauncher местами
+             (tools/sign_and_brand.sh → brand_apk.py). Праздничные (CloudXmasLauncher, ViceXmasLauncher) выключены: их
+             включает CvLauncherIcon (uk.zjd.cloudpass.Holiday), когда человек выбрал новогоднюю тему, — только когда программа ушла
+             в фон (переключение ярлыка на виду закрывает задачу). Включён всегда ровно один из четырёх. -->
         <activity-alias
             android:name="uk.zjd.cloudpass.CloudLauncher"
             android:targetActivity="uk.zjd.cloudpass.home.StartActivity"
@@ -120,6 +126,32 @@
             android:label="@string/app_name_vice"
             android:icon="@mipmap/ic_launcher_vice"
             android:roundIcon="@mipmap/ic_launcher_vice_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="uk.zjd.cloudpass.CloudXmasLauncher"
+            android:targetActivity="uk.zjd.cloudpass.home.StartActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_xmas"
+            android:roundIcon="@mipmap/ic_launcher_xmas_round"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="uk.zjd.cloudpass.ViceXmasLauncher"
+            android:targetActivity="uk.zjd.cloudpass.home.StartActivity"
+            android:label="@string/app_name_vice"
+            android:icon="@mipmap/ic_launcher_vice_xmas"
+            android:roundIcon="@mipmap/ic_launcher_vice_xmas_round"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
