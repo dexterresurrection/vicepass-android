@@ -5,7 +5,7 @@
 //
 //   val cat = CvApps.load(cacheFile)                       // в фоне (сеть); null — нет ни сети, ни кэша
 //   val items = CvApps.list(cat, CvApps.Line.VICE, CvApps.Platform.ANDROID, current = setOf("vice-vpn", "app"))
-//   items[0].files[0].links()                               // [GitHub, РУ Зеркало, наш сервер] → url
+//   items[0].files[0].links()                               // [«Скачать» → get.html] → url
 //   CvApps.viaGetPage(url, name)                            // APK из WebView — через get.html во внешнем браузере
 package uk.zjd.cvdesign
 
@@ -18,7 +18,8 @@ object CvApps {
     enum class Line { VICE, CLOUD }
     enum class Platform { ANDROID, WINDOWS, ANY }
 
-    val SOURCES = listOf("https://cabinet.zjd.uk/app/downloads.json", "https://cvpn-dl.firsts3.ru/downloads.json")
+    // РУ-бакет первым: открывается из России без VPN (П1 владельца 04.12.2026)
+    val SOURCES = listOf("https://cvpn-dl.firsts3.ru/downloads.json", "https://cabinet.zjd.uk/app/downloads.json")
     const val BASE = "https://cabinet.zjd.uk/app/"
     const val GET = "https://cabinet.zjd.uk/app/get.html"
     const val DAY_MS = 24L * 3600 * 1000
@@ -44,12 +45,13 @@ object CvApps {
         "vice-ai-win" to "vice-ai")
 
     class AppFile(val label: String, val name: String, val size: Long, val github: String?, val bucket: String?, val server: String?) {
-        /** Ссылки в порядке бота: GitHub, РУ Зеркало, наш сервер (ru-подпись, en-подпись, url). */
-        fun links(): List<Triple<String, String, String>> = listOfNotNull(
-            github?.let { Triple("GitHub", "GitHub", it) },
-            bucket?.let { Triple("РУ Зеркало", "RU mirror", it) },
-            server?.let { Triple("Наш сервер", "Our server", it) },
-        )
+        /** Одна ссылка (П1 владельца 04.12.2026): страница get.html сама выберет GitHub или РУ-зеркало; наш сервер людям не показываем. */
+        fun links(): List<Triple<String, String, String>> {
+            if (github == null && bucket == null) return emptyList()
+            fun q(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+            val url = "https://cvpn-dl.firsts3.ru/get.html?" + listOfNotNull(github?.let { "g=" + q(it) }, bucket?.let { "b=" + q(it) }, "n=" + q(name)).joinToString("&")
+            return listOf(Triple("Скачать", "Download", url))
+        }
     }
 
     class Item(val key: String, val title: String, val emoji: String, val version: String, val files: List<AppFile>, val vice: Boolean, val icon: String)

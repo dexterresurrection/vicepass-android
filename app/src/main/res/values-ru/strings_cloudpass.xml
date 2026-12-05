@@ -79,4 +79,8 @@
     <string name="cp_install_incompatible">Сборка не подходит для этого телефона</string>
     <string name="cp_install_blocked">Установку запретил телефон. Скачайте файл по ссылке и поставьте вручную</string>
     <string name="cp_install_failed">Обновление не установилось. Нажмите «Обновить» ещё раз</string>
+    <string name="cp_login_via">Войти через «%1$s»</string>
+    <string name="cp_login_via_hint">Аккаунт уже есть в нашем приложении на этом телефоне — подтвердите там одним нажатием:</string>
+    <string name="cp_login_via_failed">Не получилось открыть «%1$s» — подтвердите код в кабинете или боте</string>
+    <string name="cp_stat_switch">Отправлять обезличенную статистику (сколько людей открывают приложение — без паролей, адресов и содержимого)</string>
 </resources>

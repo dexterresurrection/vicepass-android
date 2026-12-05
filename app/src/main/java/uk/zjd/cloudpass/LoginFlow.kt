@@ -20,11 +20,14 @@ import java.util.concurrent.Executors
 
 /**
  * Вход в аккаунт Cloud VPN / Vice кодом устройства (как в других наших приложениях): код показывается здесь,
- * подтверждается в кабинете или боте. Общий для первого экрана и «Аккаунта и облака».
+ * подтверждается в кабинете или боте — или одним нажатием в нашем приложении с аккаунтом на этом телефоне (модуль
+ * uk.zjd.signin). Общий для первого экрана и «Аккаунта и облака».
  */
 object LoginFlow {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    /** Ответ приложения, через которое входят, не нужен: вход получит ожидание кода (devicePoll). */
+    private const val REQ_SIGNIN = 7301
 
     private fun dp(a: Activity, v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), a.resources.displayMetrics).toInt()
 
@@ -64,6 +67,26 @@ object LoginFlow {
             text = code.userCode; gravity = Gravity.CENTER; setTextIsSelectable(true)
             setPadding(0, dp(a, 10), 0, dp(a, 10))
         })
+        // единый вход: наше приложение с аккаунтом на этом телефоне подтвердит тот же код (токены между приложениями не ходят,
+        // ожидание ниже само получит вход). Кнопки — сверху, когда такие приложения есть.
+        val via = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
+        box.addView(via)
+        io.execute {
+            val donors = runCatching { uk.zjd.signin.SignIn.donors(a, uk.zjd.signin.SignIn.CLOUD) }.getOrDefault(emptyList())
+            if (donors.isEmpty()) return@execute
+            main.post {
+                if (gone()) return@post
+                via.addView(TextView(a).apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); text = a.getString(R.string.cp_login_via_hint)
+                    setPadding(0, dp(a, 4), 0, 0)
+                })
+                for (d in donors) via.addView(btn(a.getString(R.string.cp_login_via, d.label), true) {
+                    runCatching { a.startActivityForResult(uk.zjd.signin.SignIn.approveIntent(d, code.userCode), REQ_SIGNIN) }
+                        .onFailure { toast(a, a.getString(R.string.cp_login_via_failed, d.label)) }
+                })
+                via.visibility = android.view.View.VISIBLE
+            }
+        }
         box.addView(btn(a.getString(R.string.cp_open_cabinet), true) { open(a, code.verificationUrl) })
         code.telegramUrl?.let { url -> box.addView(btn(a.getString(R.string.cp_open_telegram), false) { open(a, url) }) }
         val dlg = AlertDialog.Builder(a).setTitle(a.getString(R.string.cp_login_title, Brand.get(a).serviceName)).setView(box)

@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Обновление внутри приложения (образец — Cloud VPN 2.21): downloads.json → файл СВОЕЙ линии (pass / vice-pass) →
- * скачивание с докачкой (РУ Зеркало → GitHub → наш сервер, .part продолжается после обрыва и перезапуска) → sha256 из
+ * скачивание с докачкой (GitHub или РУ Зеркало по пробе, второй — запасной; .part продолжается после обрыва) → sha256 из
  * downloads.json → PackageInstaller (система спросит подтверждение). Разрешение «устанавливать из этого источника»
  * ждём и продолжаем сами. Пакет и ключ подписи те же: данные и вход сохраняются, чужая линия не придёт.
  */
@@ -70,11 +70,38 @@ object Updater {
         val f = (p["files"] as? List<Any?>).orEmpty().mapNotNull { it as? Map<String, Any?> }
             .filter { (it["name"] as? String)?.endsWith(".apk") == true }
             .let { l -> l.firstOrNull { it["flavor"] == brand.flavor } ?: l.firstOrNull() } ?: return null
-        val urls = listOfNotNull((f["bucket"] as? String)?.let { "РУ Зеркало" to it }, (f["github"] as? String)?.let { "GitHub" to it },
-            (f["server"] as? String)?.let { "Наш сервер" to it })
+        // П1 владельца 04.12.2026: наш сервер людям не отдаём; с VPN — GitHub, без VPN — проба GitHub ≤3 с, иначе РУ-зеркало
+        val gh = (f["github"] as? String)?.let { "GitHub" to it }
+        val bk = (f["bucket"] as? String)?.let { "РУ Зеркало" to it }
+        val urls = if (gh != null && bk != null) (if (githubFirst(ctx)) listOf(gh, bk) else listOf(bk, gh)) else listOfNotNull(gh, bk)
         val sha = (f["sha256"] as? String).orEmpty().lowercase()
         if (urls.isEmpty() || sha.length != 64) return null
         return Update(ver, f["name"] as? String ?: "update.apk", sha, (f["size"] as? Number)?.toLong() ?: 0, urls, p["notes"] as? String ?: "")
+    }
+
+    private const val PROBE_URL = "https://github.com/dexterresurrection/cloudvpn-downloads/releases/download/probe/probe.txt"
+
+    /** Включён ли VPN (наш или любой) — тогда GitHub открывается; иначе настоящая проба файла GitHub за 3 с. Не главный поток. */
+    private fun githubFirst(ctx: Context): Boolean {
+        val vpn = runCatching {
+            val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+        }.getOrDefault(false)
+        if (vpn) return true
+        var ok = false
+        var conn: java.net.HttpURLConnection? = null
+        val t = Thread {
+            try {
+                val c = java.net.URL("$PROBE_URL?t=${System.currentTimeMillis()}").openConnection() as java.net.HttpURLConnection
+                conn = c
+                c.connectTimeout = 3000; c.readTimeout = 3000; c.instanceFollowRedirects = true; c.useCaches = false
+                if (c.responseCode in 200..299) { c.inputStream.use { it.read(ByteArray(64)) }; ok = true }
+            } catch (_: Exception) {
+            } finally { runCatching { conn?.disconnect() } }
+        }.apply { isDaemon = true; start() }
+        t.join(3000)
+        if (t.isAlive) { runCatching { conn?.disconnect() }; return false }
+        return ok
     }
 
     /** Раз в сутки (или по кнопке) предложить обновление. [nothing] — новой версии нет. */

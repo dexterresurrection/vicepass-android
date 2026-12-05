@@ -80,6 +80,15 @@ class CloudAccountActivity : StylishActivity() {
         col.addView(button(getString(R.string.cp_check_update)) {
             Updater.offer(this, force = true) { toast(getString(R.string.cp_no_update)) }
         })
+        // статистика без окна-вопроса (владелец 04.12.2026): включена сама (в ЕС/ЕЭЗ/GB/CH — выключена, пока не включат), здесь выключатель
+        uk.zjd.appstat.AppStat.get()?.let { st ->
+            col.addView(androidx.appcompat.widget.SwitchCompat(this).apply {
+                text = getString(R.string.cp_stat_switch)
+                isChecked = st.enabled()
+                setPadding(0, dp(10), 0, dp(4))
+                setOnCheckedChangeListener { _, on -> st.setEnabled(on) }
+            })
+        }
         col.addView(text(12f).apply { text = getString(R.string.cp_privacy_note); alpha = 0.8f })
         // плашки — только здесь и на экране выбора хранилища
         col.addView(Plates.appsPlate(this).apply {

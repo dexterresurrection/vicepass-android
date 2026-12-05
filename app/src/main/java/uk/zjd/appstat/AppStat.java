@@ -40,20 +40,29 @@ import java.util.concurrent.Executors;
  * // AndroidManifest.xml (внутри application):
  * &lt;service android:name="uk.zjd.appstat.AppStatJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/&gt;
  * </pre>
- * Время на экране библиотека считает сама (первая видимая Activity — последняя остановленная). Вопрос о согласии — сам, на
- * втором выходе на экран (окно поверх текущей Activity); своё окно — {@link #setConsent}, {@code autoAsk=false}.
+ * Время на экране библиотека считает сама (первая видимая Activity — последняя остановленная). Окна-вопроса больше нет
+ * (владелец 04.12.2026: «у нас всё обезличенно»): статистика включена сама, если человек её не выключал, кроме стран, где закон
+ * требует согласия ({@link #CONSENT_COUNTRIES}) — там выключена, пока человек не включит. Выключатель в настройках приложения —
+ * {@link #enabled()} / {@link #setEnabled(boolean)}; есть ли закон о согласии — {@link #consentRequired(Context)}.
  * Сводка уходит при открытии приложения и раз в сутки фоновой задачей (JobScheduler) — даже если приложение не открывали:
  * так молчание установки почти наверняка значит удаление.
  */
 public final class AppStat {
     public static final String[] DEFAULT_URLS = {"https://cabinet.zjd.uk/appstat/v1/report", "https://cabinet.0nn.us/appstat/v1/report"};
     static final int JOB_ID = 0x41505354;            // «APST»
+    /** ЕС, ЕЭЗ, Великобритания, Швейцария: статистика выключена, пока человек сам не включит её в настройках. */
+    public static final java.util.Set<String> CONSENT_COUNTRIES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(
+        java.util.Arrays.asList("AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT",
+            "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH")));
 
     /** Настройки. Обязательны app (семейство из apps.json службы), line (cloud|vice), version. */
     public static final class Config {
         public String app, line, version;
         public String[] urls = DEFAULT_URLS;
-        public boolean autoAsk = true;              // спросить самим (второй выход на экран)
+        /** Окна больше нет (владелец 04.12.2026); поле оставлено, чтобы старый код собирался, и ни на что не влияет. */
+        @Deprecated public boolean autoAsk = false;
+        /** Включить статистику само, если человек (и приложение) не отвечали; в {@link #CONSENT_COUNTRIES} — нет. */
+        public boolean defaultOn = true;
         public int askAfter = 2;
         public int jobId = JOB_ID;
         /** Своё согласие приложения (свой экран вопроса): null — человек ещё не отвечал. Задано — библиотека не спрашивает сама. */
@@ -97,6 +106,7 @@ public final class AppStat {
         inst = new AppStat(app, cfg);
         app.registerActivityLifecycleCallbacks(inst.callbacks);
         inst.syncConsent();
+        inst.applyDefault();
         inst.schedule();
         inst.sendSoon();
         return inst;
@@ -144,6 +154,24 @@ public final class AppStat {
         if (!ledger.asked() || ledger.granted() != g || (g && ledger.country() != c)) setConsent(g, c);
     }
 
+    /** Человек не отвечал (и приложение тоже): включить само, кроме стран с законом о согласии. */
+    void applyDefault() {
+        if (!cfg.defaultOn || ledger.asked()) return;
+        if (cfg.consent != null) {
+            try { if (cfg.consent.granted() != null) return; } catch (RuntimeException e) { return; }
+        }
+        if (consentRequired(ctx)) return;
+        setConsent(true, true);
+    }
+
+    /** Есть ли в стране человека закон, требующий согласия (по SIM, сети, затем настройкам языка). */
+    public static boolean consentRequired(Context c) { return CONSENT_COUNTRIES.contains(countryOf(c)); }
+
+    /** Для выключателя «Отправлять обезличенную статистику». При Config.consent выключатель — в самом приложении. */
+    public boolean enabled() { return ledger.asked() && ledger.granted(); }
+
+    public void setEnabled(boolean on) { setConsent(on, on); }
+
     /** null — не спрашивали; иначе ответ. */
     public Boolean consent() { return ledger.asked() ? ledger.granted() : null; }
 
@@ -156,7 +184,9 @@ public final class AppStat {
     /** Что уйдёт в следующей сводке (показать в настройках). Пусто — согласия нет. */
     public String sample() { return ledger.sample(device(), System.currentTimeMillis()); }
 
-    /** Задать вопрос сейчас (например, из настроек). */
+    /** Старое окно-вопрос. Владелец 04.12.2026 велел убрать окно во всех приложениях: не звать, нужен выключатель
+     * в настройках ({@link #setEnabled}). Оставлено, чтобы старый код собирался. */
+    @Deprecated
     public void ask(final Activity a) {
         if (asking || a.isFinishing()) return;
         asking = true;
@@ -202,9 +232,7 @@ public final class AppStat {
             }
         }
         @Override public void onActivityResumed(final Activity a) {
-            if (cfg.consent != null) { io.execute(AppStat.this::syncConsent); return; }
-            if (cfg.autoAsk && !asking && ledger.shouldAsk())
-                main.postDelayed(() -> { if (!a.isFinishing() && ledger.shouldAsk()) ask(a); }, 1500);
+            if (cfg.consent != null) io.execute(AppStat.this::syncConsent);   // окна больше нет (владелец 04.12.2026)
         }
         @Override public void onActivityCreated(Activity a, Bundle b) {}
         @Override public void onActivityPaused(Activity a) {}
@@ -302,7 +330,9 @@ public final class AppStat {
         return ctx.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? "tablet" : "phone";
     }
 
-    private String country() {
+    private String country() { return countryOf(ctx); }
+
+    static String countryOf(Context ctx) {
         String cc = "";
         try {
             TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);

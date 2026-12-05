@@ -52,9 +52,33 @@ object PassApi {
         return nt
     }
 
+    /** Пара адреса на втором релее (pass.zjd.uk ⇄ pass.0nn.us — у нас все адреса для людей парами через релеи); чужой — null. */
+    private fun mirrorOf(url: String): String? {
+        val host = runCatching { java.net.URL(url).host }.getOrNull() ?: return null
+        val other = when {
+            host.endsWith(".zjd.uk") -> host.removeSuffix(".zjd.uk") + ".0nn.us"
+            host.endsWith(".0nn.us") -> host.removeSuffix(".0nn.us") + ".zjd.uk"
+            else -> return null
+        }
+        return url.replaceFirst("://$host", "://$other")
+    }
+
+    /** Соединение не установилось (запрос до сервера не дошёл) — его можно повторить на втором адресе и для PUT/DELETE. */
+    private fun notConnected(e: Exception) = e is java.net.ConnectException || e is java.net.UnknownHostException ||
+        e is java.net.NoRouteToHostException || (e is java.net.SocketTimeoutException && e.message?.contains("connect", true) == true)
+
     private fun call(method: String, path: String, body: ByteArray? = null, headers: Map<String, String> = emptyMap()): HttpResult {
-        fun go(force: Boolean) = Net.request(method, "$server$path", body,
-            headers + ("Authorization" to "Bearer ${token(force)}"), timeoutMs = 25000)
+        fun go(force: Boolean): HttpResult {
+            val h = headers + ("Authorization" to "Bearer ${token(force)}")
+            val first = server
+            return try {
+                Net.request(method, "$first$path", body, h, timeoutMs = 25000)
+            } catch (e: java.io.IOException) {
+                val other = mirrorOf(first) ?: throw e
+                if (method != "GET" && !notConnected(e)) throw e
+                Net.request(method, "$other$path", body, h, timeoutMs = 25000).also { server = other }
+            }
+        }
         var r = go(false)
         if (r.code == 401) r = go(true)
         if (r.code == 401) throw CabinetError(401, "Сервер хранилища не принял вход — войдите снова")

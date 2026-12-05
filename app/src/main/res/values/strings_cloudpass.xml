@@ -81,4 +81,8 @@
     <string name="cp_install_incompatible">This build does not fit this phone</string>
     <string name="cp_install_blocked">The phone blocked the installation. Download by link and install by hand</string>
     <string name="cp_install_failed">The update was not installed. Press “Update” again</string>
+    <string name="cp_login_via">Sign in with “%1$s”</string>
+    <string name="cp_login_via_hint">Your account is already in our app on this phone — confirm there with one tap:</string>
+    <string name="cp_login_via_failed">Could not open “%1$s” — confirm the code in the cabinet or the bot</string>
+    <string name="cp_stat_switch">Send anonymous statistics (how many people open the app — no passwords, addresses or contents)</string>
 </resources>

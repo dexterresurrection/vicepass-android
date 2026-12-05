@@ -29,6 +29,10 @@
     <uses-permission
         android:name="android.permission.VIBRATE"/>
     <queries>
+        <!-- Cloud/Vice Pass: единый вход (uk.zjd.signin) — видеть наши приложения с аккаунтом, чтобы войти через них -->
+        <intent>
+            <action android:name="uk.zjd.signin.APPROVE" />
+        </intent>
         <!-- Apps with a launcher (getLaunchIntentForPackage)-->
         <intent>
             <action android:name="android.intent.action.MAIN" />
