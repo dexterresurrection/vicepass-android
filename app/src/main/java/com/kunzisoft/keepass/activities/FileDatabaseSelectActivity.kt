@@ -133,6 +133,9 @@ class FileDatabaseSelectActivity : DatabaseModeActivity() {
 
         setContentView(R.layout.activity_file_selection)
         coordinatorLayout = findViewById(R.id.activity_file_selection_coordinator_layout)
+        // Cloud Pass / Vice Pass: первое слово крупного заголовка — по линии APK (Vice-APK делается из Cloud без пересборки)
+        findViewById<android.widget.TextView>(R.id.file_selection_title_part_1)?.text =
+            uk.zjd.cloudpass.Brand.get(this).name.substringBefore(' ')
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         toolbar.title = ""

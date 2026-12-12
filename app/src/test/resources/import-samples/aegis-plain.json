@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "header": {
+    "slots": null,
+    "params": null
+  },
+  "db": {
+    "version": 3,
+    "entries": [
+      {
+        "type": "totp",
+        "uuid": "00000000-0000-0000-0000-00000000000a",
+        "name": "alice@example.com",
+        "issuer": "Example",
+        "note": "n1",
+        "favorite": false,
+        "icon": null,
+        "info": {
+          "secret": "JBSWY3DPEHPK3PXP",
+          "algo": "SHA1",
+          "digits": 6,
+          "period": 30
+        },
+        "groups": [
+          "g1"
+        ]
+      },
+      {
+        "type": "hotp",
+        "uuid": "00000000-0000-0000-0000-00000000000b",
+        "name": "bob",
+        "issuer": "Example HOTP",
+        "note": "",
+        "icon": null,
+        "info": {
+          "secret": "GEZDGNBVGY3TQOJQ",
+          "algo": "SHA256",
+          "digits": 8,
+          "counter": 5
+        },
+        "groups": []
+      },
+      {
+        "type": "steam",
+        "uuid": "00000000-0000-0000-0000-00000000000c",
+        "name": "player",
+        "issuer": "Steam",
+        "note": "",
+        "icon": null,
+        "info": {
+          "secret": "MFRGGZDFMZTWQ2LK",
+          "algo": "SHA1",
+          "digits": 5,
+          "period": 30
+        },
+        "groups": []
+      },
+      {
+        "type": "yandex",
+        "uuid": "00000000-0000-0000-0000-00000000000d",
+        "name": "y",
+        "issuer": "Yandex",
+        "note": "",
+        "icon": null,
+        "info": {
+          "secret": "JBSWY3DPEHPK3PXP",
+          "algo": "SHA256",
+          "digits": 8,
+          "period": 30,
+          "pin": "1234"
+        },
+        "groups": []
+      }
+    ],
+    "groups": [
+      {
+        "uuid": "g1",
+        "name": "\u0420\u0430\u0431\u043e\u0442\u0430"
+      }
+    ]
+  }
+}

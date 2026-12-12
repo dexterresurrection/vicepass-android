@@ -1,0 +1,59 @@
+{
+  "encrypted": false,
+  "folders": [
+    {
+      "id": "f1",
+      "name": "Банки"
+    }
+  ],
+  "items": [
+    {
+      "id": "i1",
+      "type": 1,
+      "name": "Example Bank",
+      "folderId": "f1",
+      "notes": null,
+      "favorite": false,
+      "fields": [
+        {
+          "name": "Кодовое слово",
+          "value": "тест",
+          "type": 1
+        }
+      ],
+      "login": {
+        "username": "victor",
+        "password": "Test-Pass-BJ1",
+        "totp": "otpauth://totp/Bank:victor?secret=JBSWY3DPEHPK3PXP",
+        "uris": [
+          {
+            "uri": "https://bank.example.com"
+          },
+          {
+            "uri": "https://m.bank.example.com"
+          }
+        ]
+      }
+    },
+    {
+      "id": "i2",
+      "type": 2,
+      "name": "Заметка",
+      "notes": "секретная заметка",
+      "folderId": null
+    },
+    {
+      "id": "i3",
+      "type": 3,
+      "name": "Карта",
+      "card": {
+        "cardholderName": "TEST USER",
+        "number": "4111111111111111",
+        "code": "123",
+        "expMonth": "1",
+        "expYear": "2030",
+        "brand": "Visa"
+      }
+    }
+  ]
+}

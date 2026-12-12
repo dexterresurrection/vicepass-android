@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- unit-тесты: то же исключение minSdk, что в основном манифесте (providerevents объявляет 24, вызов — только на Android 14+) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-sdk tools:overrideLibrary="androidx.credentials.providerevents,androidx.credentials.providerevents.playservices" />
+</manifest>

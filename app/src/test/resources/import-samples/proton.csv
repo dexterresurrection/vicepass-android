@@ -1,0 +1,3 @@
+type,name,url,email,username,password,note,totp,createTime,modifyTime,vault
+login,Example Bank,https://bank.example.com,niaj@example.com,,Test-Pass-P1,,otpauth://totp/Bank:niaj?secret=JBSWY3DPEHPK3PXP,1700000000,1700000000,Personal
+login,Example Games,https://games.example.com,olivia@example.com,olivia,Test-Pass-P2,n,,1700000000,1700000000,Personal

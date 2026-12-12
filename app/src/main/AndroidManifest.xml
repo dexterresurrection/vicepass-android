@@ -7,6 +7,8 @@
       android:normalScreens="true"
       android:largeScreens="true"
       android:anyDensity="true" />
+    <!-- Cloud Pass: providerevents (прямой перенос, FIDO CXP) объявляет minSdk 24; вызывается только на Android 14+ -->
+    <uses-sdk tools:overrideLibrary="androidx.credentials.providerevents,androidx.credentials.providerevents.playservices" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -168,6 +170,41 @@
             android:name="uk.zjd.cloudpass.home.HomeActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Cloud Pass: «Перенести из другого менеджера» — источники, где нажать «Экспорт», что переносится -->
+        <activity
+            android:name="uk.zjd.cloudpass.home.ImportActivity"
+            android:exported="false" />
+        <!-- файл экспорта другого менеджера «Поделиться» / «Открыть с помощью» → «Перенести?» после разблокировки -->
+        <activity
+            android:name="uk.zjd.cloudpass.home.ImportReceiveActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:label="@string/cp_imp_share_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="application/csv" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="application/csv" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+        </activity>
         <activity
             android:name="uk.zjd.cloudpass.home.QrScanActivity"
             android:exported="true"

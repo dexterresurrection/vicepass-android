@@ -1,0 +1,1 @@
+{"version": 1, "entries": [{"id": "p1", "content": {"id": "p1", "uri": "otpauth://totp/Example%20Proton:iris?secret=GEZDGNBVGY3TQOJQ&issuer=Example%20Proton", "entry_type": "Totp", "name": "Example Proton"}, "note": null}]}

@@ -79,7 +79,7 @@ object Remotes {
         return when (kind(ctx)) {
             OURS -> if (Cabinet.loggedIn) Ours else null
             WEBDAV -> config(ctx)?.let { WebDav(it.optString("url"), it.optString("user"), it.optString("pass")) }
-            GITHUB -> config(ctx)?.let { GitHub(it.optString("token"), it.optString("owner"), it.optString("repo", GITHUB_REPO)) }
+            GITHUB -> config(ctx)?.let { GitHub(it.optString("token"), it.optString("owner"), it.optString("repo", GITHUB_REPO), uk.zjd.cloudpass.Brand.get(ctx).name) }
             SAF -> config(ctx)?.let { Saf(ctx.applicationContext, Uri.parse(it.optString("uri"))) }
             else -> null
         }
@@ -251,7 +251,7 @@ class WebDav(base: String, private val user: String, private val pass: String) :
 }
 
 /** GitHub: закрытый репозиторий владельца токена. Открытый — отказ (файл зашифрован, но выкладывать его незачем). */
-class GitHub(private val token: String, private val owner: String, private val repo: String) : TagRemote() {
+class GitHub(private val token: String, private val owner: String, private val repo: String, private val appName: String = "Cloud Pass") : TagRemote() {
     override val kind = Remotes.GITHUB
     override fun account(): String = "gh-" + Remotes.hex("$owner/$repo".lowercase().toByteArray()).take(16)
 
@@ -277,7 +277,7 @@ class GitHub(private val token: String, private val owner: String, private val r
     }
 
     override fun put(data: ByteArray, expectedTag: String?): String? {
-        val body = JSONObject().put("message", "Cloud Pass: ${android.os.Build.MODEL}")
+        val body = JSONObject().put("message", "$appName: ${android.os.Build.MODEL}")
             .put("content", Base64.encodeToString(data, Base64.NO_WRAP))
         if (expectedTag != null) body.put("sha", expectedTag)
         val r = call("PUT", "/contents/$FILE", body)

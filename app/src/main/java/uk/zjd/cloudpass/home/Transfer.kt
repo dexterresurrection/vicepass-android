@@ -3,9 +3,11 @@ package uk.zjd.cloudpass.home
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -18,7 +20,10 @@ import androidx.appcompat.app.AlertDialog
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.kunzisoft.keepass.R
+import com.kunzisoft.keepass.database.MainCredential
 import com.kunzisoft.keepass.database.ContextualDatabase
 import com.kunzisoft.keepass.database.DatabaseTaskProvider.Companion.startDatabaseService
 import com.kunzisoft.keepass.database.element.Database
@@ -28,6 +33,13 @@ import com.kunzisoft.keepass.database.element.node.NodeHandler
 import com.kunzisoft.keepass.otp.OtpElement
 import com.kunzisoft.keepass.services.DatabaseTaskNotificationService
 import com.kunzisoft.keepass.timeout.timeoutCopyToClipboard
+import uk.zjd.cloudpass.importer.ImportException
+import uk.zjd.cloudpass.importer.ImportFormat
+import uk.zjd.cloudpass.importer.ImportHolder
+import uk.zjd.cloudpass.importer.ImportItem
+import uk.zjd.cloudpass.importer.ImportNeedsPassword
+import uk.zjd.cloudpass.importer.ImportWrongPassword
+import uk.zjd.cloudpass.importer.Importer
 import uk.zjd.cloudpass.otp.Tokens
 import java.util.concurrent.Executors
 
@@ -39,19 +51,159 @@ object Transfer {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    /** CSV Google / Apple / браузеров / Bitwarden / 1Password / KeePassXC — в открытую базу (группа «Импорт <дата>»). */
+    /** Файл, из которого шёл последний импорт: после успеха предложить его удалить (в нём всё открытым текстом). */
+    @Volatile var lastImportFile: Uri? = null
+
+    /**
+     * Файл экспорта другого менеджера → в открытую базу (группа «Импорт <дата>»). Разбор здесь, в памяти: если файл с паролем
+     * (Aegis, 2FAS) — спросить пароль; показать, сколько чего нашлось; записи — службе базы через ImportHolder.
+     * Содержимое файла не пишется ни в журнал, ни в сообщения.
+     */
     fun import(a: HomeActivity, uri: Uri) {
         val name = try {
             a.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
         } catch (_: Exception) { null } ?: uri.lastPathSegment.orEmpty()
-        if (name.lowercase().endsWith(".kdbx")) { a.toast(a.getString(R.string.cp_import_kdbx)); return }
-        a.applicationContext.startDatabaseService(Bundle().apply {
-            putParcelable(DatabaseTaskNotificationService.DATABASE_URI_KEY, uri)
-            putString(DatabaseTaskNotificationService.IMPORT_FILE_NAME_KEY, name)
-            putBoolean(DatabaseTaskNotificationService.SAVE_DATABASE_KEY, true) // сохранить и сразу отправить в облако
-        }, DatabaseTaskNotificationService.ACTION_DATABASE_IMPORT_TASK)
+        io.execute {
+            val data = try {
+                a.contentResolver.openInputStream(uri)?.use { s ->
+                    val b = s.readBytes()
+                    if (b.size > 64 * 1024 * 1024) null else b
+                }
+            } catch (_: Exception) { null }
+            main.post {
+                if (data == null) a.toast(a.getString(R.string.cp_imp_cant_read)) else importBytes(a, name, data, uri, picked = true)
+            }
+        }
+    }
+
+    /** Байты файла экспорта (выбран здесь или пришёл «Поделиться»). [picked] — файл выбран здесь, к нему есть доступ надолго. */
+    fun importBytes(a: HomeActivity, name: String, data: ByteArray, uri: Uri?, picked: Boolean) {
+        when {
+            Importer.detect(name, data) != ImportFormat.KEEPASS -> parseThenAsk(a, name, data, uri, null)
+            picked && uri != null -> mergeKdbx(a, uri)
+            else -> a.toast(a.getString(R.string.cp_imp_kdbx_pick))
+        }
+    }
+
+    private fun parseThenAsk(a: HomeActivity, name: String, data: ByteArray, uri: Uri?, password: CharArray?) {
+        io.execute {
+            val r: Any = try { Importer.parse(name, data, password) } catch (e: ImportException) { e } catch (_: Exception) {
+                ImportException(a.getString(R.string.cp_imp_bad_file))
+            }
+            main.post {
+                if (a.isFinishing) return@post
+                @Suppress("UNCHECKED_CAST")
+                when (r) {
+                    is ImportNeedsPassword -> askFilePassword(a, false) { pw -> parseThenAsk(a, name, data, uri, pw) }
+                    is ImportWrongPassword -> askFilePassword(a, true) { pw -> parseThenAsk(a, name, data, uri, pw) }
+                    is ImportException -> AlertDialog.Builder(a).setTitle(R.string.cp_imp_failed).setMessage(r.message)
+                        .setPositiveButton(android.R.string.ok, null).show()
+                    is List<*> -> confirm(a, r as List<ImportItem>, uri)
+                }
+            }
+        }
+    }
+
+    private fun askFilePassword(a: HomeActivity, wrong: Boolean, go: (CharArray) -> Unit) {
+        val box = TextInputLayout(a).apply {
+            hint = a.getString(R.string.cp_imp_file_password)
+            endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
+            if (wrong) error = a.getString(R.string.cp_imp_wrong_password)
+            setPadding(a.dp(20), a.dp(8), a.dp(20), 0)
+        }
+        val edit = TextInputEditText(box.context).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            tag = "cp_imp_password"
+        }
+        box.addView(edit)
+        AlertDialog.Builder(a).setTitle(R.string.cp_imp_file_locked).setView(box)
+            .setPositiveButton(R.string.cp_imp_open) { _, _ ->
+                val t = edit.text ?: return@setPositiveButton
+                val pw = CharArray(t.length) { t[it] }
+                t.clear()
+                go(pw)
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    /** «Нашлось: N паролей, M кодов…» → в базу. */
+    private fun confirm(a: HomeActivity, items: List<ImportItem>, uri: Uri?) {
+        if (items.isEmpty()) { a.toast(a.getString(R.string.cp_imp_empty)); return }
+        val s = Importer.summarize(items)
+        val lines = mutableListOf(a.resources.getQuantityString(R.plurals.cp_imp_found_entries, s.total, s.total))
+        if (s.passwords > 0) lines += a.resources.getQuantityString(R.plurals.cp_imp_found_passwords, s.passwords, s.passwords)
+        if (s.codes > 0) lines += a.resources.getQuantityString(R.plurals.cp_imp_found_codes, s.codes, s.codes)
+        if (s.passkeys > 0) lines += a.resources.getQuantityString(R.plurals.cp_imp_found_passkeys, s.passkeys, s.passkeys)
+        if (s.notesOnly > 0) lines += a.resources.getQuantityString(R.plurals.cp_imp_found_notes, s.notesOnly, s.notesOnly)
+        AlertDialog.Builder(a).setTitle(R.string.cp_imp_confirm_title)
+            .setMessage(lines.joinToString("\n") + "\n\n" + a.getString(R.string.cp_imp_confirm_where))
+            .setPositiveButton(R.string.cp_imp_confirm_go) { _, _ ->
+                if (a.db()?.isReadOnly == true) { a.toast(a.getString(R.string.error_save_read_only)); return@setPositiveButton }
+                ImportHolder.put(items)
+                lastImportFile = uri
+                a.applicationContext.startDatabaseService(Bundle().apply {
+                    putParcelable(DatabaseTaskNotificationService.DATABASE_URI_KEY, ImportHolder.MARK)
+                    putString(DatabaseTaskNotificationService.IMPORT_FILE_NAME_KEY, "")
+                    putBoolean(DatabaseTaskNotificationService.SAVE_DATABASE_KEY, true) // сохранить и сразу отправить в облако
+                }, DatabaseTaskNotificationService.ACTION_DATABASE_IMPORT_TASK)
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    /** После успешного импорта из файла: «Удалить файл экспорта?» — пароли в нём открытым текстом. */
+    fun afterImport(a: HomeActivity, ok: Boolean, message: String?) {
+        ImportHolder.clear()
+        val uri = lastImportFile
+        lastImportFile = null
+        if (!ok) {
+            AlertDialog.Builder(a).setTitle(R.string.cp_imp_failed).setMessage(message ?: a.getString(R.string.cp_imp_bad_file))
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        if (uri == null) { a.toast(a.getString(R.string.cp_imported)); return }
+        AlertDialog.Builder(a).setTitle(R.string.cp_imported).setMessage(R.string.cp_imp_delete_ask)
+            .setPositiveButton(R.string.cp_imp_delete_yes) { _, _ ->
+                val gone = try { android.provider.DocumentsContract.deleteDocument(a.contentResolver, uri) } catch (_: Exception) { false }
+                a.toast(a.getString(if (gone) R.string.cp_imp_deleted else R.string.cp_imp_delete_manual))
+            }
+            .setNegativeButton(R.string.cp_imp_delete_no, null).show()
+    }
+
+    /** Файл KeePass (.kdbx): спросить его пароль и объединить с открытой базой (штатное «Объединить» KeePassDX). */
+    /** «Объединить» запущено отсюда — о его конце сказать человеку (облачные слияния идут тем же действием молча). */
+    @Volatile var mergeFromFile = false
+
+    private fun mergeKdbx(a: HomeActivity, uri: Uri) {
+        askFilePassword(a, false) { pw ->
+            mergeFromFile = true
+            a.applicationContext.startDatabaseService(Bundle().apply {
+                putBoolean(DatabaseTaskNotificationService.SAVE_DATABASE_KEY, true)
+                putParcelable(DatabaseTaskNotificationService.DATABASE_URI_KEY, uri)
+                putParcelable(DatabaseTaskNotificationService.MAIN_CREDENTIAL_KEY, MainCredential(pw))
+            }, DatabaseTaskNotificationService.ACTION_DATABASE_MERGE_TASK)
+        }
+    }
+
+    /**
+     * Прямой перенос без файла (FIDO Credential Exchange): Android 14+ и сервисы Google Play 26.21+ показывают менеджеры,
+     * которые умеют отдавать данные (Google Менеджер паролей, Bitwarden, 1Password, Dashlane…). Ответ — JSON в формате CXF.
+     */
+    fun direct(a: HomeActivity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            AlertDialog.Builder(a).setTitle(R.string.cp_imp_direct).setMessage(R.string.cp_imp_direct_old_android)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        DirectImport.start(a, onJson = { json -> parseThenAsk(a, "transfer.json", json.toByteArray(), null, null) }) { kind ->
+            if (kind == DirectImport.Fail.CANCELLED) return@start
+            AlertDialog.Builder(a).setTitle(R.string.cp_imp_direct).setMessage(a.getString(when (kind) {
+                DirectImport.Fail.NO_SOURCE -> R.string.cp_imp_direct_none
+                DirectImport.Fail.NO_PLAY -> R.string.cp_imp_direct_no_play
+                else -> R.string.cp_imp_direct_failed
+            })).setPositiveButton(android.R.string.ok, null).show()
+        }
     }
 
     fun confirmCsv(a: HomeActivity, go: () -> Unit) {

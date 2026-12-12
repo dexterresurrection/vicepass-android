@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "header": {
+    "slots": [
+      {
+        "type": 1,
+        "uuid": "00000000-0000-0000-0000-0000000000ff",
+        "key": "a8290bda4c325f166de7073457e934203a9c44108035c5a7118534a32c825c96",
+        "key_params": {
+          "nonce": "1b833e8a3e1203d42a6cd021",
+          "tag": "fab0d7dfc4ad6b98adb2f233aecb7b65"
+        },
+        "n": 32768,
+        "r": 8,
+        "p": 1,
+        "salt": "a05934bee395ae5fc3f10bc1e756e9cfa26dba370b2ae2f55ea585f35e437a6e",
+        "repaired": true
+      }
+    ],
+    "params": {
+      "nonce": "11d793a5e0bb1730f29f15a3",
+      "tag": "3d856dc2fcc7bc1d500c9f1b0293757a"
+    }
+  },
+  "db": "RdDyVNDqW3OAYDb6V9msijPFcs78rL+m+ZwQAV0auBoLskQHJVlDFxAvAexl9fDyxmFBCrsQk2Vpgefhx4HQ4VWQ1jYc9AyxberxWJtg+FhJTQbtGPAOmd1dHCISLw2/lBuPg20krmd1JkEmr+axOGGuArbiJpijPM+cQ+pPPQlFzYBwVdD6CVet2lfN9Fo4cfVhVe1Baiau+fq7p7mKaTBbTKU5mqLPsRotsvoE6/7lp31aMQq6MFX/8Z5sLeUOnq+2D7d4EbU+P1Y7E49Zoj0Ox2IfDJK2dNQ/Ra3ybIDwEfs40fHJ6Kecy9/G8y8h4A9kl4ioRc9esLV59/hD5MDgsWM5gKU1QPEA8+JJSPBwr9cx08s0rJ0H4zl3AOS3RMeOUXpuPkDVvRCmCWtZqdCOJwcnTqFBd+Xqv/2+q98e4Icq7Sx40QehlRY32TVg2mZxfB8RLKdxcYPoa1Ujhlo1YcQ0UZn2QChG8yReXS1TDVopDuEK20HAVfOV5EOYEFTTFt2HTplML8KJ4ad1NkwiR8OTK66Mx3BxMJsWSuiEJyTQUUn0gngFaK0hTMm2wmV0ztQEBzQA6StuhwNmFkO+WDN4i1KQ9i1v6gRys287mOFtJ6fyEeUUWWgZ565PdZat3Ef6ehSYgTBGL/5jJNwuqF7ugwZ3RKk8hMFkLI/zsooS4WCxt7Bl/+j4sFXL7EjvMqKitWDLkJlrKBKQ55ZnP64pknLFfbA31UtW2IH1ugJ7ZU48wnwElaZUMJyN5VLGqYMVhgy3+rMS371rXfiuTpCiuOqExWVo7ZDy9a8VkfLDs9sV6uhXCWxy3vg/h0trUbF7x/hVvTyEUE89M9KMc+h93oZHRhRiiZrE3rq2zEan0Ga/xTECyoOuKuNTDOTJhsr0qGgV4D9Z4M7LSMKOQLIO9uobbl0gxqR2L7Aoey1HcBaV8G3tZ0OekUXNtPh4It5Q7SpcuCbOizSG6X7Jkzn09FMRkiMoK2hOQWYxcm+/1dMNMLNTF8TvPuHz7gX2+5cco8aFQCyGM4w7D6cCfBXCTgQO1FnyGYsncURtfilXBnxN9UXSlCkkfFQHk7SgTp6QUwm0WPcwExYUKQZbkOcKxxql3awjAb8yqo9nV6FLWywevbjx4hN+Ao8e+bxoJczIUs198oYO9vX1/JBwuJCjL5tHV5Qd6chQb1V71l5jrDDhfyKBT0dRDa9q/nJ6F1ZOuoHpoiHTunAjTs10726E4dZWcxS/pmTMOBl/yuvllWHMfCTkK5uxXFtlE3fWrT5/6C6ejaacF3A1jAwhxABy9tnNuWI9k2WF1jTWmbsjsI8LJTCDCElnaBLZGLTJ8cwMVb14cfod4ibTycYFY8M8AKDoDkyUTzEInGp8bkCw49prmxt1JuG1aRXyMEjOYQv1WwV/+Tw="
+}

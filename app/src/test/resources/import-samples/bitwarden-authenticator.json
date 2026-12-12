@@ -1,0 +1,1 @@
+{"encrypted": false, "items": [{"id": "b1", "name": "Example Admin", "folderId": null, "organizationId": null, "collectionIds": null, "notes": null, "type": 1, "login": {"totp": "otpauth://totp/Example%20Admin:frank?secret=JBSWY3DPEHPK3PXP&issuer=Example%20Admin", "uris": null, "username": "frank"}, "favorite": false}]}

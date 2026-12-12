@@ -1,0 +1,1 @@
+[{"secret": "JBSWY3DPEHPK3PXP", "issuer": "Example AndOTP", "label": "jack", "digits": 6, "type": "TOTP", "algorithm": "SHA1", "thumbnail": "Default", "last_used": 0, "used_frequency": 0, "period": 30, "tags": []}]

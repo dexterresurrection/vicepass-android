@@ -20,8 +20,8 @@ android {
         minSdk = 23
         targetSdk = 36
         // версия: -PcpVersionCode / -PcpVersionName (сборка на раннере), по умолчанию — ниже
-        versionCode = (project.findProperty("cpVersionCode") as String?)?.toInt() ?: 6
-        versionName = (project.findProperty("cpVersionName") as String?) ?: "0.2.2"
+        versionCode = (project.findProperty("cpVersionCode") as String?)?.toInt() ?: 7
+        versionName = (project.findProperty("cpVersionName") as String?) ?: "0.2.3"
         // основа: KeePassDX 4.5.8 (GPLv3), исходники форка — docs/SOURCE.md
         multiDexEnabled = true
 
@@ -154,6 +154,11 @@ dependencies {
     // Credentials
     implementation(libs.nbvcxz)
     implementation(libs.androidx.credentials)
+    // Cloud Pass: прямой перенос паролей и ключей доступа из другого менеджера (FIDO Credential Exchange, Android 14+).
+    // Работает через сервисы Google Play (26.21+); без них кнопка честно говорит, что переноса нет. minSdk библиотек 24 —
+    // см. tools:overrideLibrary в манифесте, вызов только на Android 14+.
+    implementation("androidx.credentials.providerevents:providerevents:1.0.0-beta01")
+    implementation("androidx.credentials.providerevents:providerevents-play-services:1.0.0-beta01")
     // Modules import
     implementation(project(":database"))
     implementation(project(":icon-pack"))

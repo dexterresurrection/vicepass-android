@@ -95,6 +95,14 @@ class HomeActivity : DatabaseLockActivity() {
         }
     }
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { Transfer.import(this, it) } }
+    // «Перенести из другого менеджера»: экран источников возвращает, что делать (файл, QR, напрямую)
+    private val importSources = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        when (r.data?.getStringExtra(ImportActivity.EXTRA_ACT)) {
+            ImportActivity.Act.FILE.name -> runCatching { importLauncher.launch(arrayOf("*/*")) }
+            ImportActivity.Act.QR.name -> scan(migration = true)
+            ImportActivity.Act.DIRECT.name -> Transfer.direct(this)
+        }
+    }
     private val exportGoogle = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         uri?.let { u -> mDatabase?.let { Transfer.exportCsv(this, it, u, google = true) } }
     }
@@ -274,6 +282,8 @@ class HomeActivity : DatabaseLockActivity() {
     /** Ссылка otpauth:// или картинка «Поделиться» из другого приложения — только в открытую базу и с подтверждением. */
     private fun takePending() {
         if (mDatabase?.loaded != true || isFinishing) return
+        // файл экспорта «Поделиться» / «Открыть с помощью» — тот же путь, что «Выбрать файл»: «Перенести?»
+        PendingImport.consume()?.let { Transfer.importBytes(this, it.name, it.data, it.uri, picked = false) }
         val text = PendingToken.consume() ?: return
         android.util.Log.i(TAG, "pending token from outside")
         TokenFlow.onScanned(this, text, external = true)
@@ -286,7 +296,11 @@ class HomeActivity : DatabaseLockActivity() {
             else pendingToast?.let { toast(it) }
             pendingToast = null
         }
-        if (actionTask == DatabaseTaskNotificationService.ACTION_DATABASE_IMPORT_TASK && result.isSuccess) toast(getString(R.string.cp_imported))
+        if (actionTask == DatabaseTaskNotificationService.ACTION_DATABASE_IMPORT_TASK) Transfer.afterImport(this, result.isSuccess, result.message)
+        if (actionTask == DatabaseTaskNotificationService.ACTION_DATABASE_MERGE_TASK && Transfer.mergeFromFile) {
+            Transfer.mergeFromFile = false
+            toast(getString(if (result.isSuccess) R.string.cp_imp_merged else R.string.cp_imp_merge_failed))
+        }
         reload()
     }
 
@@ -405,8 +419,7 @@ class HomeActivity : DatabaseLockActivity() {
 
     private fun transferDialog() {
         val items = listOf(
-            getString(R.string.cp_import_file) to { runCatching { importLauncher.launch(arrayOf("*/*")) }; Unit },
-            getString(R.string.cp_import_ga) to { scan(migration = true) },
+            getString(R.string.cp_import_file) to { runCatching { importSources.launch(Intent(this, ImportActivity::class.java)) }; Unit },
             getString(R.string.cp_export_google) to { Transfer.confirmCsv(this) { runCatching { exportGoogle.launch("passwords-google.csv") } } },
             getString(R.string.cp_export_apple) to { Transfer.confirmCsv(this) { runCatching { exportApple.launch("passwords-apple.csv") } } },
             getString(R.string.cp_export_ga) to { mDatabase?.let { Transfer.exportToAuthenticator(this, it) }; Unit },

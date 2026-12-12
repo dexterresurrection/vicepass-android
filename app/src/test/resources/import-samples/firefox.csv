@@ -1,0 +1,2 @@
+url,username,password,httpRealm,formActionOrigin,guid,timeCreated,timeLastUsed,timePasswordChanged
+https://git.example.com,grace,Test-Pass-F1,,https://git.example.com,{00000000-0000-0000-0000-000000000001},1700000000000,1700000000000,1700000000000

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<KeePassFile>
+  <Meta><Generator>KeePass</Generator><RecycleBinUUID>cmVjeWNsZWJpbnV1aWQwMQ==</RecycleBinUUID></Meta>
+  <Root>
+    <Group>
+      <UUID>cm9vdGdyb3VwdXVpZDAwMQ==</UUID><Name>Database</Name>
+      <Entry>
+        <UUID>ZW50cnl1dWlkMDAwMDAwMQ==</UUID>
+        <String><Key>Title</Key><Value>Example Router</Value></String>
+        <String><Key>UserName</Key><Value>admin</Value></String>
+        <String><Key>Password</Key><Value ProtectInMemory="True">Test-Pass-KX1</Value></String>
+        <String><Key>URL</Key><Value>http://192.0.2.1/</Value></String>
+        <String><Key>Notes</Key><Value>строка 1
+строка 2</Value></String>
+        <String><Key>TimeOtp-Secret-Base32</Key><Value ProtectInMemory="True">JBSWY3DPEHPK3PXP</Value></String>
+        <History><Entry><UUID>ZW50cnl1dWlkMDAwMDAwMQ==</UUID><String><Key>Title</Key><Value>old title</Value></String>
+          <String><Key>Password</Key><Value>old-pass</Value></String></Entry></History>
+      </Entry>
+      <Group>
+        <UUID>bWFpbGdyb3VwdXVpZDAwMQ==</UUID><Name>Почта</Name>
+        <Entry>
+          <UUID>ZW50cnl1dWlkMDAwMDAwMg==</UUID>
+          <String><Key>Title</Key><Value>Example Mailbox</Value></String>
+          <String><Key>UserName</Key><Value>amy</Value></String>
+          <String><Key>Password</Key><Value ProtectInMemory="True">Test-Pass-KX2</Value></String>
+          <String><Key>otp</Key><Value>otpauth://totp/M:amy?secret=GEZDGNBVGY3TQOJQ</Value></String>
+          <String><Key>Секретный вопрос</Key><Value>кот</Value></String>
+        </Entry>
+      </Group>
+      <Group>
+        <UUID>cmVjeWNsZWJpbnV1aWQwMQ==</UUID><Name>Recycle Bin</Name>
+        <Entry><UUID>ZGVsZXRlZGVudHJ5MDAwMQ==</UUID><String><Key>Title</Key><Value>deleted</Value></String>
+          <String><Key>Password</Key><Value>deleted-pass</Value></String></Entry>
+      </Group>
+    </Group>
+  </Root>
+</KeePassFile>

@@ -1,0 +1,4 @@
+url,username,password,totp,extra,name,grouping,fav
+https://forum.example.com,mallory,Test-Pass-L1,MFRGGZDFMZTWQ2LK,note L,Forum,Social,0
+http://sn,,,,"NoteType:Server
+Hostname:10.0.0.1",Server note,Secure Notes,0

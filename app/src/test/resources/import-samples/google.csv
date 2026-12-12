@@ -1,0 +1,4 @@
+name,url,username,password,note
+example.com,https://example.com/login,alice@example.com,Test-Pass-G1,"заметка, с запятой"
+,https://www.example.org/,bob,Test-Pass-G2,
+android app,android://AAAA@com.example.app/,carol,Test-Pass-G3,

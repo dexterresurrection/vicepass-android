@@ -1,0 +1,2 @@
+name,url,username,password,note,cardholdername,cardnumber,cvc,expirydate,zipcode,folder,full_name,phone_number,email,address1,address2,city,country,state,type
+Example Store,https://store.example.com,sybil,Test-Pass-N1,,,,,,,Shops,,,,,,,,,password

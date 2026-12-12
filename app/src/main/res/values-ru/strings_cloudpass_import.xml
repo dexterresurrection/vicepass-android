@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud Pass / Vice Pass: «Перенести из другого менеджера» (ImportActivity, Transfer). Английские — values -->
+<resources>
+    <string name="cp_imp_title">Перенести из другого менеджера</string>
+    <string name="cp_imp_intro">Выберите, откуда переносите. Под каждым — где в нём нажать «Экспорт» и что переедет. Всё попадёт в группу «Импорт &lt;дата&gt;».</string>
+    <string name="cp_imp_cm_note">Android Credential Manager отдаёт приложению только его собственные входы — забрать им чужие пароли целиком нельзя. Без файла — только «Напрямую» выше.</string>
+    <string name="cp_imp_delete_note">В файле экспорта все пароли открытым текстом: после переноса удалите его — мы предложим это сделать.</string>
+    <string name="cp_imp_group_direct">Без файла</string>
+    <string name="cp_imp_group_passwords">Пароли</string>
+    <string name="cp_imp_group_codes">Коды 2FA</string>
+    <string name="cp_imp_choose_file">Выбрать файл</string>
+    <string name="cp_imp_scan_qr">Сканировать QR</string>
+    <string name="cp_imp_direct_go">Перенести</string>
+    <string name="cp_imp_no_export">Экспорта нет</string>
+    <string name="cp_imp_direct_old_android">Нужен Android 14 или новее — на этом телефоне прямого переноса нет, используйте файл.</string>
+
+    <string name="cp_imp_direct">Напрямую из другого менеджера</string>
+    <string name="cp_imp_direct_hint">Телефон сам покажет менеджеры, которые умеют отдавать данные (Google Менеджер паролей, Bitwarden, 1Password, Dashlane…), и спросит подтверждение. Нужны Android 14+ и сервисы Google Play 26.21 или новее.</string>
+    <string name="cp_imp_direct_what">Пароли, ключи доступа (passkeys), коды 2FA и заметки — что отдаст источник.</string>
+
+    <string name="cp_imp_google">Google Менеджер паролей и Chrome</string>
+    <string name="cp_imp_google_hint">passwords.google.com → ⚙ Настройки → «Экспорт паролей». На телефоне: Настройки → Google → Менеджер паролей → ⚙ → «Экспорт паролей». В Chrome: ⋮ → Пароли и автозаполнение → Менеджер паролей Google → ⚙ → «Экспорт».</string>
+    <string name="cp_imp_google_what">Сайт, логин, пароль, заметка (CSV). Ключи доступа в файл не попадают — для них «Напрямую».</string>
+
+    <string name="cp_imp_apple">Apple: Пароли, Связка ключей iCloud, Safari</string>
+    <string name="cp_imp_apple_hint">Mac: приложение «Пароли» → Файл → «Экспортировать все пароли в файл». iPhone с iOS 27: Настройки → Приложения → Safari → «Экспорт» → Пароли. Windows: «Пароли iCloud» → ⋯ → «Экспорт паролей». Файл перешлите на телефон.</string>
+    <string name="cp_imp_apple_what">Сайт, логин, пароль, заметка и коды 2FA. Не выгружаются пароли Wi-Fi, «Вход с Apple» и общие пароли чужих групп. «Экспорт данных в другое приложение» в iOS 26 работает только между приложениями iPhone.</string>
+
+    <string name="cp_imp_edge">Microsoft Edge и пароли Microsoft Authenticator</string>
+    <string name="cp_imp_edge_hint">Edge на компьютере: ⋯ → Пароли (edge://wallet/passwords) → ⋯ → «Экспорт паролей». В Edge на телефоне экспорта нет. Пароли из Microsoft Authenticator с 2025 года хранятся в Edge.</string>
+    <string name="cp_imp_edge_what">Сайт, логин, пароль, заметка (CSV).</string>
+
+    <string name="cp_imp_firefox">Firefox</string>
+    <string name="cp_imp_firefox_hint">На компьютере: about:logins → ⋯ → «Экспорт паролей».</string>
+    <string name="cp_imp_csv_what">Сайт, логин, пароль (CSV).</string>
+
+    <string name="cp_imp_yandex">Яндекс Браузер</string>
+    <string name="cp_imp_yandex_hint">Настройки → Пароли и данные → Пароли → ⋮ справа вверху → «Экспорт» → в файл (не в архив с паролем).</string>
+
+    <string name="cp_imp_chromium">Opera, Brave, Vivaldi и другие браузеры</string>
+    <string name="cp_imp_chromium_hint">Настройки → Пароли (или Автозаполнение → Менеджер паролей) → ⋮ → «Экспорт паролей».</string>
+
+    <string name="cp_imp_bitwarden">Bitwarden, Vaultwarden</string>
+    <string name="cp_imp_bitwarden_hint">Инструменты (или Настройки → Хранилище) → «Экспорт хранилища» → формат «.json» или «.csv», не «зашифрованный».</string>
+    <string name="cp_imp_bitwarden_what">Логины, пароли, коды 2FA, заметки, карты, доп. поля и папки. Ключи доступа — только «Напрямую».</string>
+
+    <string name="cp_imp_1password">1Password</string>
+    <string name="cp_imp_1password_hint">Программа на компьютере: Файл → «Экспорт» → учётная запись → формат 1PUX (лучше) или CSV.</string>
+    <string name="cp_imp_1password_what">Логины, пароли, коды 2FA, заметки, доп. поля; сейфы станут папками.</string>
+
+    <string name="cp_imp_lastpass">LastPass</string>
+    <string name="cp_imp_lastpass_hint">Расширение браузера: аккаунт → «Исправить проблему самостоятельно» → «Экспорт элементов хранилища» → «Экспорт данных» (CSV).</string>
+    <string name="cp_imp_lastpass_what">Логины, пароли, коды 2FA, заметки, папки.</string>
+
+    <string name="cp_imp_proton">Proton Pass</string>
+    <string name="cp_imp_proton_hint">Настройки → «Экспорт» → формат CSV или «Proton Pass (zip)» без шифрования PGP.</string>
+    <string name="cp_imp_proton_what">Логины, e-mail, пароли, коды 2FA, заметки, карты; хранилища станут папками.</string>
+
+    <string name="cp_imp_dashlane">Dashlane</string>
+    <string name="cp_imp_dashlane_hint">Веб-приложение: Мой аккаунт → Настройки → «Экспорт данных» → «Экспорт в CSV». Получится zip — выберите его целиком.</string>
+    <string name="cp_imp_dashlane_what">Логины, пароли, коды 2FA, заметки, платёжные данные, документы. Формат DASH не читаем.</string>
+
+    <string name="cp_imp_keepass">KeePass, KeePassXC, KeePassDX</string>
+    <string name="cp_imp_keepass_hint">Файл .kdbx выберите как есть — спросим его пароль и объединим. Или KeePass: Файл → Экспорт → «KeePass XML (2.x)»; KeePassXC: База данных → Экспорт → CSV.</string>
+    <string name="cp_imp_keepass_what">Всё: группы, поля, коды 2FA, ключи доступа (из .kdbx).</string>
+
+    <string name="cp_imp_kaspersky">Kaspersky Password Manager</string>
+    <string name="cp_imp_kaspersky_hint">My Kaspersky → Пароли → «Ещё» → «Экспорт в CSV» или «Экспорт в TXT». В программе на компьютере: Настройки → Импорт/экспорт → «Экспорт».</string>
+    <string name="cp_imp_kaspersky_what">Сайты и приложения: название, адрес, логин, пароль, комментарий.</string>
+
+    <string name="cp_imp_other">Другой менеджер (NordPass, RoboForm, Enpass…)</string>
+    <string name="cp_imp_other_hint">Ищите в настройках «Экспорт» и выбирайте CSV или JSON без шифрования.</string>
+    <string name="cp_imp_other_what">Понимаем колонки name/title, url, username/login, password, notes, totp.</string>
+
+    <string name="cp_imp_samsung">Samsung Pass</string>
+    <string name="cp_imp_samsung_hint">Экспорта в открытый файл нет: Samsung Pass выгружает только свой зашифрованный файл .spass, прочитать его нельзя.</string>
+    <string name="cp_imp_manual_what">Перенос — вручную, по одной записи.</string>
+
+    <string name="cp_imp_ga">Google Authenticator</string>
+    <string name="cp_imp_ga_hint">⋮ → «Перенести аккаунты» → «Экспортировать аккаунты» → выберите коды → появится QR-код. Отсканируйте его этим телефоном с другого экрана: снимок экрана Authenticator делать не даёт. Фото QR — кнопкой «Из картинки» в сканере.</string>
+    <string name="cp_imp_ga_what">Все выбранные коды разом.</string>
+
+    <string name="cp_imp_msauth">Microsoft Authenticator (коды)</string>
+    <string name="cp_imp_msauth_hint">Экспорта кодов нет: Microsoft даёт только резервную копию внутри своего приложения.</string>
+    <string name="cp_imp_codes_manual_what">Перенос — по одному: на сайте в настройках безопасности добавьте новое приложение-аутентификатор и отсканируйте его QR здесь.</string>
+
+    <string name="cp_imp_aegis">Aegis</string>
+    <string name="cp_imp_aegis_hint">Настройки → «Импорт и экспорт» → «Экспорт» → формат Aegis (.json). Если файл с паролем — спросим его.</string>
+    <string name="cp_imp_aegis_what">Все коды TOTP, HOTP и Steam с группами и заметками.</string>
+
+    <string name="cp_imp_2fas">2FAS</string>
+    <string name="cp_imp_2fas_hint">Настройки → «2FAS Backup» → «Экспорт в файл». Если задали пароль — спросим его.</string>
+    <string name="cp_imp_codes_all_what">Все коды из файла.</string>
+
+    <string name="cp_imp_lpauth">LastPass Authenticator</string>
+    <string name="cp_imp_lpauth_hint">Настройки → «Перенести аккаунты» → «Экспорт аккаунтов в файл».</string>
+
+    <string name="cp_imp_bwauth">Bitwarden Authenticator</string>
+    <string name="cp_imp_bwauth_hint">Настройки → «Экспорт» → JSON или CSV.</string>
+
+    <string name="cp_imp_otpauth">Ente Auth, Proton Authenticator, andOTP, FreeOTP+</string>
+    <string name="cp_imp_otpauth_hint">«Экспорт» → обычный текст или JSON без шифрования. Подойдёт любой файл со ссылками otpauth://.</string>
+
+    <string name="cp_imp_authy">Twilio Authy</string>
+    <string name="cp_imp_authy_hint">Экспорта нет: Authy не выпускает коды из своего приложения.</string>
+
+    <string name="cp_imp_cant_read">Файл не открылся (или он больше 64 МБ)</string>
+    <string name="cp_imp_bad_file">Файл не читается — это экспорт из списка?</string>
+    <string name="cp_imp_failed">Не получилось</string>
+    <string name="cp_imp_file_locked">Файл защищён паролем</string>
+    <string name="cp_imp_file_password">Пароль этого файла</string>
+    <string name="cp_imp_wrong_password">Пароль не подошёл</string>
+    <string name="cp_imp_open">Открыть</string>
+    <string name="cp_imp_empty">В файле не нашлось записей</string>
+    <string name="cp_imp_confirm_title">Перенести?</string>
+    <string name="cp_imp_confirm_where">Всё попадёт в новую группу «Импорт &lt;дата&gt;», старые записи не меняются.</string>
+    <string name="cp_imp_confirm_go">Перенести</string>
+    <string name="cp_imp_delete_ask">Удалить файл экспорта? В нём все пароли открытым текстом, а здесь они уже под мастер-паролем.</string>
+    <string name="cp_imp_delete_yes">Удалить файл</string>
+    <string name="cp_imp_delete_no">Оставить</string>
+    <string name="cp_imp_deleted">Файл удалён</string>
+    <string name="cp_imp_delete_manual">Этот файл отсюда не удалить — удалите его сами в «Файлах»</string>
+    <string name="cp_imp_direct_none">На телефоне нет менеджера, который умеет отдавать данные напрямую. Выгрузите файл (подсказки — в списке).</string>
+    <string name="cp_imp_direct_no_play">Прямой перенос работает через сервисы Google Play (26.21 или новее) — на этом телефоне их нет или они старые. Используйте файл.</string>
+    <string name="cp_imp_direct_failed">Перенос не удался. Попробуйте ещё раз или используйте файл.</string>
+    <string name="cp_imp_merged">Файл KeePass объединён с хранилищем</string>
+    <string name="cp_imp_merge_failed">Не удалось объединить: неверный пароль или файл повреждён</string>
+
+    <plurals name="cp_imp_found_entries">
+        <item quantity="one">Найдена %d запись</item>
+        <item quantity="few">Найдено %d записи</item>
+        <item quantity="many">Найдено %d записей</item>
+        <item quantity="other">Найдено %d записи</item>
+    </plurals>
+    <plurals name="cp_imp_found_passwords">
+        <item quantity="one">%d пароль</item>
+        <item quantity="few">%d пароля</item>
+        <item quantity="many">%d паролей</item>
+        <item quantity="other">%d пароля</item>
+    </plurals>
+    <plurals name="cp_imp_found_codes">
+        <item quantity="one">%d код 2FA</item>
+        <item quantity="few">%d кода 2FA</item>
+        <item quantity="many">%d кодов 2FA</item>
+        <item quantity="other">%d кода 2FA</item>
+    </plurals>
+    <plurals name="cp_imp_found_passkeys">
+        <item quantity="one">%d ключ доступа</item>
+        <item quantity="few">%d ключа доступа</item>
+        <item quantity="many">%d ключей доступа</item>
+        <item quantity="other">%d ключа доступа</item>
+    </plurals>
+    <plurals name="cp_imp_found_notes">
+        <item quantity="one">%d заметка или карта</item>
+        <item quantity="few">%d заметки или карты</item>
+        <item quantity="many">%d заметок или карт</item>
+        <item quantity="other">%d заметки или карты</item>
+    </plurals>
+    <string name="cp_imp_share_label">Перенести в менеджер паролей</string>
+    <string name="cp_imp_kdbx_pick">Чтобы объединить файл KeePass: ⚙ → Перенести из другого менеджера → KeePass → «Выбрать файл»</string>
+</resources>

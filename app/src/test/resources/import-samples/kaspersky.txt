@@ -1,0 +1,28 @@
+Websites
+
+Website name: Example Shop
+Website URL: https://shop.example.com
+Login name: Main account
+Login: buyer@example.com
+Password: Test-Pass-K1
+Comment: first line
+second line
+
+---
+
+Applications
+
+Application: Example Messenger
+Login name:
+Login: user-k2
+Password: Test-Pass-K2
+Comment:
+
+---
+
+Notes
+
+Name: Wi-Fi at home
+Text: SSID test-net
+
+---

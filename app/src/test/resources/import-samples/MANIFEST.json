@@ -1,0 +1,423 @@
+{
+ "1password.1pux": {
+  "check": {
+   "extra": [
+    "PIN",
+    "0000"
+   ],
+   "folder": "Personal"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 1,
+  "source": "1Password 1PUX"
+ },
+ "1password.csv": {
+  "check": {
+   "extra_count": 0,
+   "notes": "n1",
+   "username": "judy"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 1,
+  "source": "1Password CSV"
+ },
+ "2fas-encrypted.2fas": {
+  "check": {
+   "folder": "Личное",
+   "title": "Example Git",
+   "username": "carol"
+  },
+  "codes": 2,
+  "count": 2,
+  "password": "test-password-123",
+  "passwords": 0,
+  "source": "2FAS (с паролем)"
+ },
+ "2fas-plain.2fas": {
+  "check": {
+   "folder": "Личное",
+   "title": "Example Git",
+   "username": "carol"
+  },
+  "codes": 2,
+  "count": 2,
+  "passwords": 0,
+  "source": "2FAS (без пароля)"
+ },
+ "aegis-encrypted.json": {
+  "check": {
+   "folder": "Работа",
+   "otp_prefix": "otpauth://totp/",
+   "title": "Example",
+   "username": "alice@example.com"
+  },
+  "codes": 3,
+  "count": 3,
+  "password": "test-password-123",
+  "passwords": 0,
+  "source": "Aegis (с паролем)"
+ },
+ "aegis-plain.json": {
+  "check": {
+   "folder": "Работа",
+   "otp_prefix": "otpauth://totp/",
+   "title": "Example",
+   "username": "alice@example.com"
+  },
+  "codes": 3,
+  "count": 3,
+  "passwords": 0,
+  "source": "Aegis (без пароля)"
+ },
+ "andotp.json": {
+  "check": {
+   "title": "Example AndOTP",
+   "username": "jack"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 0,
+  "source": "andOTP"
+ },
+ "apple.csv": {
+  "check": {
+   "otp_prefix": "otpauth://",
+   "password": "Test-Pass-A1",
+   "title": "Example Mail"
+  },
+  "codes": 1,
+  "count": 2,
+  "passwords": 2,
+  "source": "Apple Пароли / Safari / iCloud"
+ },
+ "bitwarden-authenticator.json": {
+  "check": {
+   "username": "frank"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 0,
+  "source": "Bitwarden Authenticator"
+ },
+ "bitwarden-encrypted.json": {
+  "error": true,
+  "source": "Bitwarden JSON (зашифрованный)"
+ },
+ "bitwarden.csv": {
+  "check": {
+   "extra": [
+    "PIN",
+    "1234"
+   ],
+   "folder": "Работа",
+   "password": "Test-Pass-B1"
+  },
+  "codes": 1,
+  "count": 2,
+  "passwords": 1,
+  "source": "Bitwarden CSV"
+ },
+ "bitwarden.json": {
+  "check": {
+   "extra": [
+    "URL 2",
+    "https://m.bank.example.com"
+   ],
+   "folder": "Банки",
+   "url": "https://bank.example.com"
+  },
+  "codes": 1,
+  "count": 3,
+  "passwords": 1,
+  "source": "Bitwarden JSON",
+  "win": {
+   "check": {
+    "extra": [
+     "KP2A_URL_1",
+     "https://m.bank.example.com"
+    ],
+    "folder": "Банки",
+    "url": "https://bank.example.com"
+   }
+  }
+ },
+ "cxf.json": {
+  "check": {
+   "folder": "Работа",
+   "notes": "cxf note",
+   "password": "Test-Pass-CXF1",
+   "title": "Example Work",
+   "username": "nora"
+  },
+  "check2": {
+   "passkey_rp": "passkey.example.com",
+   "title": "Example Passkey Site"
+  },
+  "codes": 1,
+  "count": 2,
+  "passkeys": 1,
+  "passwords": 1,
+  "source": "CXF (FIDO Credential Exchange)"
+ },
+ "dashlane.zip": {
+  "check": {
+   "folder": "Travel",
+   "username": "yvonne"
+  },
+  "codes": 1,
+  "count": 3,
+  "passwords": 1,
+  "source": "Dashlane ZIP (CSV)"
+ },
+ "edge.csv": {
+  "check": {
+   "password": "Test-Pass-E1",
+   "username": "dave"
+  },
+  "codes": 0,
+  "count": 1,
+  "passwords": 1,
+  "source": "Microsoft Edge"
+ },
+ "enpass.json": {
+  "check": {
+   "extra": [
+    "E-mail",
+    "zoe@example.com"
+   ],
+   "folder": "Личное",
+   "username": "zoe"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 1,
+  "source": "Enpass JSON"
+ },
+ "ente-auth.txt": {
+  "check": {
+   "title": "Example One",
+   "username": "gina"
+  },
+  "codes": 3,
+  "count": 3,
+  "passwords": 0,
+  "source": "Ente Auth (текст)"
+ },
+ "firefox.csv": {
+  "check": {
+   "extra_count": 0,
+   "title": "git.example.com",
+   "username": "grace"
+  },
+  "codes": 0,
+  "count": 1,
+  "passwords": 1,
+  "source": "Firefox"
+ },
+ "freeotp-plus.json": {
+  "check": {
+   "otp_contains": "JBSWY3DPEHPK3PXP",
+   "title": "Example FreeOTP"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 0,
+  "source": "FreeOTP+"
+ },
+ "google-authenticator-migration.txt": {
+  "check": {
+   "title": "Example GA"
+  },
+  "codes": 2,
+  "count": 2,
+  "passwords": 0,
+  "source": "Google Authenticator (ссылка из QR переноса)"
+ },
+ "google.csv": {
+  "check": {
+   "notes": "заметка, с запятой",
+   "password": "Test-Pass-G1",
+   "title": "example.com",
+   "username": "alice@example.com"
+  },
+  "codes": 0,
+  "count": 3,
+  "passwords": 3,
+  "source": "Google Менеджер паролей / Chrome"
+ },
+ "kaspersky.csv": {
+  "check": {
+   "notes": "c",
+   "title": "Example Forum",
+   "username": "trent"
+  },
+  "codes": 0,
+  "count": 1,
+  "passwords": 1,
+  "source": "Kaspersky CSV"
+ },
+ "kaspersky.txt": {
+  "check": {
+   "extra": [
+    "Имя учётной записи",
+    "Main account"
+   ],
+   "folder": "Websites",
+   "notes": "first line\nsecond line",
+   "title": "Example Shop",
+   "username": "buyer@example.com"
+  },
+  "check2": {
+   "folder": "Applications",
+   "password": "Test-Pass-K2",
+   "title": "Example Messenger"
+  },
+  "codes": 0,
+  "count": 3,
+  "passwords": 2,
+  "source": "Kaspersky TXT"
+ },
+ "keepass.xml": {
+  "check": {
+   "extra": [
+    "TimeOtp-Secret-Base32",
+    "JBSWY3DPEHPK3PXP"
+   ],
+   "notes": "строка 1\nстрока 2",
+   "title": "Example Router"
+  },
+  "check2": {
+   "extra": [
+    "Секретный вопрос",
+    "кот"
+   ],
+   "folder": "Почта",
+   "title": "Example Mailbox"
+  },
+  "codes": 1,
+  "count": 2,
+  "passwords": 2,
+  "source": "KeePass 2 XML",
+  "win": {
+   "check": {
+    "notes": "строка 1\nстрока 2",
+    "otp_contains": "JBSWY3DPEHPK3PXP",
+    "title": "Example Router"
+   },
+   "codes": 2
+  }
+ },
+ "keepassxc.csv": {
+  "check": {
+   "extra_count": 0,
+   "folder": "Root/Mail"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 1,
+  "source": "KeePassXC CSV"
+ },
+ "lastpass-authenticator.json": {
+  "check": {
+   "title": "Example Login",
+   "username": "erin"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 0,
+  "source": "LastPass Authenticator"
+ },
+ "lastpass.csv": {
+  "check": {
+   "folder": "Social",
+   "notes": "note L",
+   "title": "Forum"
+  },
+  "check2": {
+   "title": "Server note",
+   "url": ""
+  },
+  "codes": 1,
+  "count": 2,
+  "passwords": 1,
+  "source": "LastPass"
+ },
+ "nordpass.csv": {
+  "check": {
+   "extra_count": 0,
+   "folder": "Shops",
+   "username": "sybil"
+  },
+  "codes": 0,
+  "count": 1,
+  "passwords": 1,
+  "source": "NordPass"
+ },
+ "proton-authenticator.json": {
+  "check": {
+   "title": "Example Proton",
+   "username": "iris"
+  },
+  "codes": 1,
+  "count": 1,
+  "passwords": 0,
+  "source": "Proton Authenticator"
+ },
+ "proton-pgp.zip": {
+  "error": true,
+  "source": "Proton Pass ZIP (PGP)"
+ },
+ "proton.csv": {
+  "check": {
+   "folder": "Personal",
+   "username": "niaj@example.com"
+  },
+  "check2": {
+   "extra": [
+    "E-mail",
+    "olivia@example.com"
+   ],
+   "username": "olivia"
+  },
+  "codes": 1,
+  "count": 2,
+  "passwords": 2,
+  "source": "Proton Pass CSV"
+ },
+ "proton.zip": {
+  "check": {
+   "extra": [
+    "E-mail",
+    "xavier@example.com"
+   ],
+   "folder": "Personal",
+   "username": "xavier"
+  },
+  "codes": 1,
+  "count": 3,
+  "passwords": 1,
+  "source": "Proton Pass ZIP"
+ },
+ "roboform.csv": {
+  "check": {
+   "folder": "/Work",
+   "password": "Test-Pass-R1",
+   "username": "rupert"
+  },
+  "codes": 0,
+  "count": 1,
+  "passwords": 1,
+  "source": "RoboForm"
+ },
+ "yandex.csv": {
+  "check": {
+   "title": "passport.example.ru"
+  },
+  "codes": 0,
+  "count": 1,
+  "passwords": 1,
+  "source": "Яндекс Браузер (формат Chromium)"
+ }
+}

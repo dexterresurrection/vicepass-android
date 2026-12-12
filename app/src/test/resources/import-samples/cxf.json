@@ -1,0 +1,90 @@
+{
+  "version": {
+    "major": 1,
+    "minor": 0
+  },
+  "exporterRpId": "exporter.example.com",
+  "exporterDisplayName": "Example Exporter",
+  "timestamp": 1765500000,
+  "accounts": [
+    {
+      "id": "YWNjdA",
+      "username": "",
+      "email": "user@example.com",
+      "collections": [
+        {
+          "id": "Y29sMQ",
+          "title": "Работа",
+          "items": [
+            {
+              "item": "aXRlbTE",
+              "account": "YWNjdA"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "aXRlbTE",
+          "creationAt": 1700000000,
+          "modifiedAt": 1700000000,
+          "title": "Example Work",
+          "scope": {
+            "urls": [
+              "https://work.example.com"
+            ]
+          },
+          "credentials": [
+            {
+              "type": "basic-auth",
+              "username": {
+                "fieldType": "string",
+                "value": "nora"
+              },
+              "password": {
+                "fieldType": "concealed-string",
+                "value": "Test-Pass-CXF1"
+              }
+            },
+            {
+              "type": "totp",
+              "secret": "JBSWY3DPEHPK3PXP",
+              "period": 30,
+              "digits": 6,
+              "username": "nora",
+              "algorithm": "sha1",
+              "issuer": "Example Work"
+            },
+            {
+              "type": "note",
+              "content": {
+                "fieldType": "string",
+                "value": "cxf note"
+              }
+            }
+          ]
+        },
+        {
+          "id": "aXRlbTI",
+          "title": "Example Passkey Site",
+          "scope": {
+            "urls": [
+              "https://passkey.example.com"
+            ]
+          },
+          "credentials": [
+            {
+              "type": "passkey",
+              "credentialId": "e20k6kceDZer5o9mrakzuQ",
+              "rpId": "passkey.example.com",
+              "username": "oscar",
+              "userDisplayName": "Oscar",
+              "userHandle": "mHXXCH9OyudQNH0hhmUmDw",
+              "key": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgUat4qI5IoO-AGABTUaRhpU-VyUnTThF_v0RFeIFj_pehRANCAARSZBy9aYJXgBM-CpdIfaqNm4M-wqpPxeoKkv5wN-cUxHk7zE4ImFOe1fAVgqrOQy-scJdW_dRKlHLW0C_Engy6"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
