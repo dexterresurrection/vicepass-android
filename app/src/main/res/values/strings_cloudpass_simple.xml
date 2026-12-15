@@ -33,6 +33,7 @@
     <string name="cp_lock">Lock</string>
     <string name="cp_gear">More</string>
     <string name="cp_advanced_mode">Advanced mode (groups, KeePass)</string>
+    <string name="cp_appearance">Appearance</string>
     <string name="cp_transfer">Import and export</string>
     <string name="cp_generator">Password generator</string>
     <string name="cp_empty_passwords">No passwords yet.\nPress “Add password” or import them from Google, Apple or a browser (⚙ → Import and export).</string>

@@ -140,6 +140,8 @@ class FileDatabaseSelectActivity : DatabaseModeActivity() {
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         toolbar.title = ""
         setSupportActionBar(toolbar)
+        // Cloud Pass: тема оформления — фон темы, панель внизу и строки — окна темы
+        uk.zjd.cloudpass.SkinScreens.fileSelect(this)
 
         // Special title
         specialTitle = findViewById(R.id.file_selection_title_part_3)
@@ -480,7 +482,8 @@ class FileDatabaseSelectActivity : DatabaseModeActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         super.onCreateOptionsMenu(menu)
-        if (mSpecialMode == SpecialMode.DEFAULT) uk.zjd.cloudpass.Themes.addTo(this, menu)
+        if (mSpecialMode == SpecialMode.DEFAULT)
+            uk.zjd.cloudpass.Themes.addTo(this, menu, uk.zjd.cloudpass.Skins.shown(this)?.let { uk.zjd.cloudpass.Skins.onSky(it) })
 
         if (mSpecialMode == SpecialMode.DEFAULT) {
             MenuUtil.defaultMenuInflater(menuInflater, menu)

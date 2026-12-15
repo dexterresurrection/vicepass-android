@@ -1,1 +1,2 @@
 design kit 7541570 android/{view/CvAdsView,CvAppsView,CvThemeButton,CvScreenAndroid,common/CvAdsData,CvAppsData,CvThemes,CvScreen}.kt; значки appicon/cloudpass, appicon/vice/vice-pass — 92e154c
+12 тем оформления: design kit 9ba21e5 + 067025d + 079dc80 (лист на светлом небе) android/{common/CvSkins,view/CvSkinViews,view/CvThemeButton}.kt, res/values/cv_skins.xml, res/raw/cv_skins_keep.xml, res/drawable-nodpi/cv_skin_scene_*.webp + cv_xmas_scene_*.webp — без правок

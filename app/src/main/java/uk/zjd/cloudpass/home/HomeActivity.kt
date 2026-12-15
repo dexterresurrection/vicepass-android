@@ -54,9 +54,12 @@ import com.kunzisoft.keepass.timeout.timeoutCopyToClipboard
 import uk.zjd.cloudpass.Brand
 import uk.zjd.cloudpass.CloudAccountActivity
 import uk.zjd.cloudpass.CloudVault
+import uk.zjd.cloudpass.Skins
 import uk.zjd.cloudpass.Themes
 import uk.zjd.cloudpass.otp.Tokens
 import uk.zjd.cloudpass.remote.Remotes
+import uk.zjd.cvdesign.CvSkin
+import uk.zjd.cvdesign.CvSkinWindow
 import java.util.Collections
 
 /**
@@ -83,6 +86,8 @@ class HomeActivity : DatabaseLockActivity() {
     private var dragged = false
     private var searchItem: MenuItem? = null
     private val syncListener: () -> Unit = { renderSync() }
+    /** Тема оформления (Skins): фон темы под экраном, строки и карточки — её окна; null — классический вид KeePassDX. */
+    private var skin: CvSkin? = null
 
     private val entryLauncher = EntryEditActivity.registerForEntryResult(this) { reload() }
     private val scanLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -154,6 +159,7 @@ class HomeActivity : DatabaseLockActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tab = HomeData.lastTab(this)
+        skin = Skins.shown(this)
         toolbar = MaterialToolbar(this)
         syncLine = TextView(this).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); alpha = 0.75f
@@ -187,6 +193,9 @@ class HomeActivity : DatabaseLockActivity() {
         fab = ExtendedFloatingActionButton(this).apply {
             setIconResource(R.drawable.ic_add_white_24dp)
             isAllCaps = false
+            // подпись — сразу: при recreate() (смена темы) окно уже прикреплено, и кнопка без текста в момент
+            // прикрепления навсегда сжимается до значка «+» (onAttachedToWindow у ExtendedFloatingActionButton)
+            text = getString(if (tab == Tab.TOKENS) R.string.cp_add_token else R.string.cp_add_password)
             setOnClickListener { onAdd() }
         }
         val listFrame = FrameLayout(this).apply {
@@ -197,14 +206,16 @@ class HomeActivity : DatabaseLockActivity() {
         }
         rootView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(MaterialColors.getColor(toolbar, android.R.attr.colorBackground))
+            if (skin == null) setBackgroundColor(MaterialColors.getColor(toolbar, android.R.attr.colorBackground))
             addView(toolbar, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(syncLine, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(tabs, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(hintBox, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(listFrame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
-        setContentView(rootView)
+        // фон темы (небо, движение, сцена) — под всем экраном, и под полосами системы
+        setContentView(Skins.wrap(this, rootView))
+        skin?.let { skinChrome(it) }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rootView) { v, insets ->
             val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                 androidx.core.view.WindowInsetsCompat.Type.displayCutout())
@@ -216,6 +227,29 @@ class HomeActivity : DatabaseLockActivity() {
         touch = ItemTouchHelper(DragCallback())
         touch.attachToRecyclerView(listView)
         renderTabChrome()
+    }
+
+    /**
+     * Шапка, вкладки и строка синхронизации — прямо на небе темы (без своих подложек), текст — цвет темы; «Добавить» —
+     * акцент темы; пустой список — в окне темы.
+     */
+    private fun skinChrome(s: CvSkin) {
+        val text = Skins.onSky(s)
+        toolbar.setBackgroundColor(Color.TRANSPARENT)
+        toolbar.setTitleTextColor(text)
+        syncLine.setTextColor(text)
+        syncLine.alpha = 0.85f
+        tabs.setBackgroundColor(Color.TRANSPARENT)
+        tabs.setTabTextColors(Skins.alpha(text, 0.7f), text)
+        tabs.setSelectedTabIndicatorColor(s.accent.toInt())
+        tabs.tabRippleColor = android.content.res.ColorStateList.valueOf(Skins.alpha(s.accent.toInt(), 0.25f))
+        fab.backgroundTintList = android.content.res.ColorStateList.valueOf(s.accent.toInt())
+        fab.setTextColor(s.onAccent.toInt())
+        fab.iconTint = android.content.res.ColorStateList.valueOf(s.onAccent.toInt())
+        emptyView.background = CvSkinWindow.drawable(this, s)
+        emptyView.setTextColor(s.text.toInt())
+        emptyView.alpha = 1f
+        (emptyView.layoutParams as? FrameLayout.LayoutParams)?.let { it.setMargins(dp(16), dp(24), dp(16), 0); emptyView.layoutParams = it }
     }
 
     /** Новогодняя тема (Holiday): гирлянда свисает из-под вкладок «Пароли / Токены». */
@@ -238,9 +272,11 @@ class HomeActivity : DatabaseLockActivity() {
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
         menu.add(Menu.NONE, MENU_GEAR, 3, R.string.cp_gear).setIcon(R.drawable.ic_settings_white_24dp)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-        val tint = MaterialColors.getColor(toolbar, com.google.android.material.R.attr.colorOnSurface)
+        val sk = skin
+        val tint = if (sk != null) Skins.onSky(sk) else MaterialColors.getColor(toolbar, com.google.android.material.R.attr.colorOnSurface)
         for (i in 0 until menu.size()) menu.getItem(i).icon?.mutate()?.setTint(tint)
-        Themes.addTo(this, menu)
+        if (sk != null) toolbar.overflowIcon?.mutate()?.setTint(tint)
+        Themes.addTo(this, menu, if (sk != null) tint else null)
         return true
     }
 
@@ -337,6 +373,7 @@ class HomeActivity : DatabaseLockActivity() {
 
     private fun renderTabChrome() {
         fab.text = getString(if (tab == Tab.TOKENS) R.string.cp_add_token else R.string.cp_add_password)
+        if (!fab.isExtended) fab.extend()
         renderHint()
     }
 
@@ -360,18 +397,23 @@ class HomeActivity : DatabaseLockActivity() {
         if (tab != Tab.PASSWORDS || Build.VERSION.SDK_INT < Build.VERSION_CODES.O || HomeData.autofillHintClosed(this)) return
         val am = getSystemService(android.view.autofill.AutofillManager::class.java) ?: return
         if (am.hasEnabledAutofillServices() || !am.isAutofillSupported) return
+        val sk = skin
         hintBox.addView(MaterialCardView(this).apply {
             radius = dp(12).toFloat()
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 setMargins(dp(12), dp(6), dp(12), dp(2))
             }
+            // в теме оформления — окно темы (у MaterialCardView своя подложка — прозрачная, окно рисует содержимое)
+            if (sk != null) { setCardBackgroundColor(Color.TRANSPARENT); cardElevation = 0f; strokeWidth = 0; radius = dp(16).toFloat() }
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(14), dp(10), dp(6), dp(10))
+                if (sk != null) background = CvSkinWindow.drawable(context, sk)
                 addView(TextView(context).apply {
                     text = getString(R.string.cp_autofill_hint, Brand.get(this@HomeActivity).name)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    if (sk != null) setTextColor(sk.text.toInt())
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(com.google.android.material.button.MaterialButton(context, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
                     text = getString(R.string.cp_autofill_on); isAllCaps = false
@@ -383,6 +425,7 @@ class HomeActivity : DatabaseLockActivity() {
                 })
                 addView(TextView(context).apply {
                     text = "✕"; setPadding(dp(10), dp(6), dp(10), dp(6))
+                    if (sk != null) setTextColor(sk.dim.toInt())
                     setOnClickListener { HomeData.closeAutofillHint(this@HomeActivity); renderHint() }
                 })
             })
@@ -409,6 +452,7 @@ class HomeActivity : DatabaseLockActivity() {
             getString(R.string.cp_transfer) to { transferDialog() },
             getString(R.string.cp_generator) to { Transfer.generatorDialog(this) },
             getString(R.string.cp_advanced_mode) to { GroupActivity.launchClassic(this, db) },
+            getString(R.string.cp_appearance) to { Skins.picker(this) },
             getString(R.string.settings) to { SettingsActivity.launch(this, true) },
             getString(R.string.cp_lock) to { lockToUnlock() },
         )
@@ -507,14 +551,21 @@ class HomeActivity : DatabaseLockActivity() {
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val sk = skin
             val row = LinearLayout(parent.context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(10), dp(8), dp(10))
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                val tv = TypedValue()
-                context.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
-                setBackgroundResource(tv.resourceId)
+                if (sk != null) {
+                    // строка — окно темы (стекло и рамка), между строками видно небо и сцену
+                    (layoutParams as RecyclerView.LayoutParams).setMargins(dp(12), dp(4), dp(12), dp(4))
+                    background = CvSkinWindow.pressable(context, sk)
+                } else {
+                    val tv = TypedValue()
+                    context.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+                    setBackgroundResource(tv.resourceId)
+                }
                 isClickable = true
             }
             val h = Holder(row)
@@ -525,8 +576,14 @@ class HomeActivity : DatabaseLockActivity() {
             val texts = LinearLayout(parent.context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), 0, dp(8), 0)
-                addView(h.title.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTypeface(typeface, Typeface.BOLD); isSingleLine = true })
-                addView(h.sub.apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); alpha = 0.75f; isSingleLine = true })
+                addView(h.title.apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTypeface(typeface, Typeface.BOLD); isSingleLine = true
+                    if (sk != null) setTextColor(sk.text.toInt())
+                })
+                addView(h.sub.apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); isSingleLine = true
+                    if (sk != null) setTextColor(sk.dim.toInt()) else alpha = 0.75f
+                })
                 if (viewType == 1) addView(h.code.apply {
                     typeface = Typeface.MONOSPACE
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
@@ -541,7 +598,7 @@ class HomeActivity : DatabaseLockActivity() {
             } else {
                 h.action.apply {
                     setImageResource(R.drawable.ic_content_copy_white_24dp)
-                    setColorFilter(MaterialColors.getColor(row, com.google.android.material.R.attr.colorOnSurface))
+                    setColorFilter(if (sk != null) sk.text.toInt() else MaterialColors.getColor(row, com.google.android.material.R.attr.colorOnSurface))
                     background = null
                     contentDescription = getString(R.string.cp_copy_password)
                 }
@@ -549,6 +606,7 @@ class HomeActivity : DatabaseLockActivity() {
             }
             h.handle.apply {
                 text = "≡"; setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f); alpha = 0.6f
+                if (sk != null) setTextColor(sk.text.toInt())
                 gravity = Gravity.CENTER
                 contentDescription = getString(R.string.cp_drag)
                 setOnTouchListener { _, e ->
@@ -590,8 +648,8 @@ class HomeActivity : DatabaseLockActivity() {
             val code = String(otp.tokenFormatted)
             if (h.code.text.toString() != code) h.code.text = code
             val primary = MaterialColors.getColor(h.row, com.google.android.material.R.attr.colorPrimary)
-            val track = MaterialColors.getColor(h.row, com.google.android.material.R.attr.colorOnSurface) and 0x33FFFFFF
-            val onSurface = MaterialColors.getColor(h.row, com.google.android.material.R.attr.colorOnSurface)
+            val onSurface = skin?.text?.toInt() ?: MaterialColors.getColor(h.row, com.google.android.material.R.attr.colorOnSurface)
+            val track = onSurface and 0x33FFFFFF
             if (otp.type == OtpType.HOTP) { h.ring.set(1, 1, primary, track, onSurface, "↻"); return }
             val left = otp.secondsRemaining
             h.ring.set(left, otp.period, if (left <= 5) Color.rgb(0xE5, 0x39, 0x35) else primary, track, onSurface)

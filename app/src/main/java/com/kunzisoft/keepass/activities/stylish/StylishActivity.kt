@@ -48,6 +48,8 @@ abstract class StylishActivity : AppCompatActivity() {
     @StyleRes
     private var themeId: Int = 0
     private var customStyle = true
+    // Cloud Pass: id темы оформления, наложенной поверх стиля (uk.zjd.cloudpass.Skins), "" — без неё
+    private var skinId: String? = null
 
     /* (non-Javadoc) Workaround for HTC Linkify issues
      * @see android.app.Activity#startActivity(android.content.Intent)
@@ -99,6 +101,8 @@ abstract class StylishActivity : AppCompatActivity() {
                 // Material You theme
                 DynamicColors.applyToActivityIfAvailable(this)
             }
+            // Cloud Pass: акценты темы оформления — оверлей после стиля (иначе setTheme его затирает)
+            skinId = uk.zjd.cloudpass.Skins.afterTheme(this)
         }
 
         PreferenceManager.getDefaultSharedPreferences(this)
@@ -118,7 +122,7 @@ abstract class StylishActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
-        if ((customStyle && Stylish.getThemeId(this) != this.themeId)
+        if ((customStyle && (Stylish.getThemeId(this) != this.themeId || uk.zjd.cloudpass.Skins.changed(this, skinId)))
             || DATABASE_PREFERENCE_CHANGED) {
             DATABASE_PREFERENCE_CHANGED = false
             Log.d(this.javaClass.name, "Theme change detected, restarting activity")

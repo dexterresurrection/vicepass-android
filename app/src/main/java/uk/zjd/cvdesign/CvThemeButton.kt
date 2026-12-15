@@ -61,12 +61,38 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
 
     private fun choices(): List<CvThemeChoice> = CvThemeChoice.list(allowed(), xmas && !CvSeason.hosted())
 
+    /**
+     * 12 тем оформления (CvSkin, владелец 15.12.2026). Задано — кнопка листает 12 тем, долгое нажатие — лист «Оформление»
+     * (CvSkinPicker), точка — цвета темы. [onSkin] — выбор человека: сохранить тему (skin.base), праздник (skin.xmas) и id.
+     */
+    var skin: (() -> CvSkin)? = null
+    var onSkin: (CvSkin) -> Unit = {}
+
+    /** Темы оформления в списке: их базовая тема разрешена ([allowed]); новогодние — если [xmas] и праздник не от хоста. */
+    fun skins(): List<CvSkin> = CvSkin.ORDER.filter { it.base in allowed() && (!it.xmas || (xmas && !CvSeason.hosted())) }
+
+    private fun activity(): Activity? {
+        var c = context
+        while (c is android.content.ContextWrapper) { if (c is Activity) return c; c = c.baseContext }
+        return null
+    }
+
     init {
         isClickable = true
         isFocusable = true
         val tv = TypedValue()
         if (context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) setBackgroundResource(tv.resourceId)
         setOnClickListener {
+            skin?.let { now ->
+                val list = skins()
+                val cur = now()
+                if (list.size < 2) return@setOnClickListener
+                val n = list[(list.indexOf(cur) + 1) % list.size]
+                onSkin(n)
+                update()
+                Toast.makeText(context.applicationContext, n.title(russian(context)), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val cur = CvThemeChoice.current(current())
             val n = CvThemeChoice.next(cur, choices())
             if (n == cur) return@setOnClickListener
@@ -76,6 +102,12 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
         }
         setOnLongClickListener {
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            val now = skin
+            val act = activity()
+            if (now != null && act != null) {
+                CvSkinPicker.show(act, now(), skins(), russian(context)) { onSkin(it); update() }
+                return@setOnLongClickListener true
+            }
             choose(this, current(), allowed(), xmas) { onPick(it); update() }
             true
         }
@@ -83,9 +115,11 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
 
     /** Тема сменилась не этой кнопкой. */
     fun update() {
-        val show = !CvHostTheme.hosted(me) && choices().size > 1
+        val sk = skin
+        val show = !CvHostTheme.hosted(me) && !CvHostSkin.hosted(me) && (if (sk != null) skins().size > 1 else choices().size > 1)
         visibility = if (show) VISIBLE else GONE
-        contentDescription = (if (russian(context)) "Тема: " else "Theme: ") + CvThemeChoice.current(current()).title(russian(context))
+        contentDescription = (if (russian(context)) "Тема: " else "Theme: ") +
+            (if (sk != null) sk().title(russian(context)) else CvThemeChoice.current(current()).title(russian(context)))
         invalidate()
     }
 
@@ -143,7 +177,8 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
         val r = 4.5f * u
         val x = 20 * u
         val y = 20 * u
-        fill.shader = LinearGradient(x - r, y - r, x + r, y + r, colors(CvThemeChoice.current(current())), null, Shader.TileMode.CLAMP)
+        val dot = skin?.let { colors(it()) } ?: colors(CvThemeChoice.current(current()))
+        fill.shader = LinearGradient(x - r, y - r, x + r, y + r, dot, null, Shader.TileMode.CLAMP)
         canvas.drawCircle(x, y, r, fill)
         line.color = 0xD9FFFFFF.toInt()
         line.strokeWidth = 1.2f * u
@@ -174,6 +209,7 @@ class CvThemeButton @JvmOverloads constructor(context: Context, attrs: Attribute
 
         /** Точка пункта списка (новогодние — свои цвета). */
         fun colors(c: CvThemeChoice): IntArray = IntArray(c.dot.size) { c.dot[it].toInt() }
+        fun colors(s: CvSkin): IntArray = intArrayOf(s.sky[s.sky.size / 2].toInt(), s.accent.toInt(), s.accent2.toInt())
 
         private const val SEASON_FX = 1001
 

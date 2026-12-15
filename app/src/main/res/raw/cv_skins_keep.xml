@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Темы оформления берут сцены и оверлеи по имени (getIdentifier): при shrinkResources их не выбрасывать. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/cv_skin_scene_*,@drawable/cv_xmas_scene_*,@style/CvSkin*" />

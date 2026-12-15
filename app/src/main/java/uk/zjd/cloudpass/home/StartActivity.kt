@@ -35,7 +35,11 @@ import uk.zjd.cloudpass.Cabinet
 import uk.zjd.cloudpass.CloudSetupActivity
 import uk.zjd.cloudpass.CloudVault
 import uk.zjd.cloudpass.LoginFlow
+import uk.zjd.cloudpass.Skins
 import uk.zjd.cloudpass.remote.Remotes
+import uk.zjd.cvdesign.CvSkin
+import uk.zjd.cvdesign.CvSkinBackgroundView
+import uk.zjd.cvdesign.CvSkinWindow
 import java.util.concurrent.Executors
 
 /**
@@ -50,6 +54,9 @@ class StartActivity : DatabaseModeActivity() {
     private var routed = false
     private var creating = false
     private lateinit var frame: FrameLayout
+    /** Тема оформления (Skins): фон темы под экраном, содержимое — в окне темы; null — классический вид. */
+    private var skin: CvSkin? = null
+    private var bg: CvSkinBackgroundView? = null
 
     private val cloudSetup = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == RESULT_OK) {
@@ -64,7 +71,11 @@ class StartActivity : DatabaseModeActivity() {
         super.onCreate(savedInstanceState)
         PendingToken.take(intent)
         frame = FrameLayout(this)
-        setContentView(frame)
+        skin = Skins.shown(this)
+        val screen = FrameLayout(this)
+        screen.addView(frame, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        bg = Skins.under(this, screen, animate = true)
+        setContentView(screen)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(frame) { v, insets ->
             val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                 androidx.core.view.WindowInsetsCompat.Type.displayCutout() or androidx.core.view.WindowInsetsCompat.Type.ime())
@@ -123,7 +134,8 @@ class StartActivity : DatabaseModeActivity() {
 
     // ── экраны ──
 
-    private fun page(build: LinearLayout.() -> Unit) {
+    /** [still] — экран с вводом мастер-пароля: небо и сцена темы без движения за полями. */
+    private fun page(still: Boolean = false, build: LinearLayout.() -> Unit) {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -131,7 +143,17 @@ class StartActivity : DatabaseModeActivity() {
             build()
         }
         frame.removeAllViews()
-        frame.addView(ScrollView(this).apply { isFillViewport = true; addView(col) },
+        val s = skin
+        bg?.animate = !still
+        // в теме оформления — окно темы поверх неба (сцена внизу видна под окном и по бокам)
+        val content: View = if (s == null) col else LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            col.background = CvSkinWindow.drawable(context, s, 20f)
+            col.setPadding(dp(20), dp(18), dp(20), dp(18))
+            addView(col, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        frame.addView(ScrollView(this).apply { isFillViewport = true; addView(content) },
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
@@ -147,6 +169,7 @@ class StartActivity : DatabaseModeActivity() {
             gravity = Gravity.CENTER
             textAlignment = View.TEXT_ALIGNMENT_CENTER // тема KeePassDX задаёт viewStart
             setPadding(0, dp(10), 0, 0)
+            skin?.let { setTextColor(it.text.toInt()) }
         })
     }
 
@@ -154,6 +177,7 @@ class StartActivity : DatabaseModeActivity() {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         this.alpha = alpha
+        skin?.let { setTextColor(it.text.toInt()) }
         gravity = Gravity.CENTER
         textAlignment = View.TEXT_ALIGNMENT_CENTER
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
@@ -205,7 +229,7 @@ class StartActivity : DatabaseModeActivity() {
     }
 
     private fun showCreate(note: String?) {
-        page {
+        page(still = true) {
             logo()
             label(getString(R.string.cp_create_title), 20f, 1f).setTypeface(null, Typeface.BOLD)
             note?.let { label(it, 14f, 0.9f) }

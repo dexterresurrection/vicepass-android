@@ -42,6 +42,8 @@ class App : MultiDexApplication() {
         Stylish.load(this)
         // новогодние темы (праздник = тема на выбор) и значок на рабочем столе по теме
         uk.zjd.cloudpass.Holiday.init(this)
+        // 12 тем оформления набора: тема + праздник + id, фон и окна темы, оверлей акцентов
+        uk.zjd.cloudpass.Skins.init(this)
     }
 }
 

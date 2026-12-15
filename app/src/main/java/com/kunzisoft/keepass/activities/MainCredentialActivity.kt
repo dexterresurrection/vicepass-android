@@ -148,6 +148,8 @@ class MainCredentialActivity : DatabaseModeActivity() {
         confirmButtonView = findViewById(R.id.activity_password_open_button)
         infoContainerView = findViewById(R.id.activity_password_info_container)
         coordinatorLayout = findViewById(R.id.activity_password_coordinator_layout)
+        // Cloud Pass: тема оформления — небо и сцена без движения за полем пароля, карточка ввода — окно темы
+        uk.zjd.cloudpass.SkinScreens.credential(this)
 
         mainCredentialView.keyFileSelectionView.setOpenFileClickListener(this, openFileResultLauncher)
 

@@ -32,6 +32,7 @@
     <string name="cp_lock">Закрыть хранилище</string>
     <string name="cp_gear">Ещё</string>
     <string name="cp_advanced_mode">Расширенный режим (группы, KeePass)</string>
+    <string name="cp_appearance">Оформление</string>
     <string name="cp_transfer">Импорт и экспорт</string>
     <string name="cp_generator">Генератор паролей</string>
     <string name="cp_empty_passwords">Паролей пока нет.\nНажмите «Добавить пароль» или перенесите их из Google, Apple или браузера (⚙ → Импорт и экспорт).</string>

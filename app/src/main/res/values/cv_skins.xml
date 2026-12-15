@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- СГЕНЕРИРОВАНО skins/build_skins.py из tokens/skins.json — не править руками.
+     Оверлеи 12 тем оформления поверх оверлея базовой темы набора (CvViceNightOverlay / CvViceDayOverlay / тёмная,
+     светлая, «Классика RPG»). Накладывает CvSkinActivities.install (view/CvSkinViews.kt) до setContentView. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Vice закат -->
+    <style name="CvSkinSunset" parent="">
+        <item name="colorPrimary">#FF8A3D</item>
+        <item name="colorOnPrimary">#1A0633</item>
+        <item name="colorPrimaryContainer">#5A1E3E</item>
+        <item name="colorOnPrimaryContainer">#FFF1E6</item>
+        <item name="colorSecondary">#FF2B8A</item>
+        <item name="colorOnSecondary">#1A0633</item>
+        <item name="colorTertiary">#FFC46B</item>
+        <item name="colorControlActivated">#FFC46B</item>
+        <item name="colorSurface">#2A0D33</item>
+        <item name="colorSurfaceVariant">#3A1442</item>
+        <item name="colorSurfaceContainer">#2A0D33</item>
+        <item name="colorSurfaceContainerHigh">#3A1442</item>
+        <item name="colorSurfaceContainerHighest">#3A1442</item>
+        <item name="colorOutline">#7A3A5E</item>
+        <item name="android:colorBackground">#1A0633</item>
+    </style>
+    <!-- Vice океан -->
+    <style name="CvSkinOcean" parent="">
+        <item name="colorPrimary">#19E3C8</item>
+        <item name="colorOnPrimary">#021A1F</item>
+        <item name="colorPrimaryContainer">#0B3A4E</item>
+        <item name="colorOnPrimaryContainer">#E8FBFF</item>
+        <item name="colorSecondary">#3FA9FF</item>
+        <item name="colorOnSecondary">#021A1F</item>
+        <item name="colorTertiary">#7C5CFF</item>
+        <item name="colorControlActivated">#19E3C8</item>
+        <item name="colorSurface">#071B2E</item>
+        <item name="colorSurfaceVariant">#0B2A40</item>
+        <item name="colorSurfaceContainer">#071B2E</item>
+        <item name="colorSurfaceContainerHigh">#0B2A40</item>
+        <item name="colorSurfaceContainerHighest">#0B2A40</item>
+        <item name="colorOutline">#1F5E78</item>
+        <item name="android:colorBackground">#010814</item>
+    </style>
+    <!-- Неон-нуар -->
+    <style name="CvSkinNoir" parent="">
+        <item name="colorPrimary">#FF2E63</item>
+        <item name="colorOnPrimary">#07060C</item>
+        <item name="colorPrimaryContainer">#4A0F26</item>
+        <item name="colorOnPrimaryContainer">#F4F1FA</item>
+        <item name="colorSecondary">#00E5FF</item>
+        <item name="colorOnSecondary">#07060C</item>
+        <item name="colorTertiary">#F4C552</item>
+        <item name="colorControlActivated">#F4C552</item>
+        <item name="colorSurface">#0C0A14</item>
+        <item name="colorSurfaceVariant">#16121F</item>
+        <item name="colorSurfaceContainer">#0C0A14</item>
+        <item name="colorSurfaceContainerHigh">#16121F</item>
+        <item name="colorSurfaceContainerHighest">#16121F</item>
+        <item name="colorOutline">#3A2E4A</item>
+        <item name="android:colorBackground">#020106</item>
+    </style>
+    <!-- Тропики -->
+    <style name="CvSkinTropics" parent="">
+        <item name="colorPrimary">#E8336F</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFD9E5</item>
+        <item name="colorOnPrimaryContainer">#3A0A1C</item>
+        <item name="colorSecondary">#0F9A73</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorTertiary">#E8A800</item>
+        <item name="colorControlActivated">#0F9A73</item>
+        <item name="colorOutline">#9CCFBE</item>
+    </style>
+    <!-- Vice: новогодняя ночь -->
+    <style name="CvSkinViceXmasNight" parent="">
+        <item name="colorPrimary">#FF2E63</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#18E08A</item>
+        <item name="colorOnSecondary">#07041C</item>
+        <item name="colorTertiary">#FFC83D</item>
+        <item name="colorControlActivated">#FFC83D</item>
+    </style>
+    <!-- Vice: новогодний день -->
+    <style name="CvSkinViceXmasDay" parent="">
+        <item name="colorPrimary">#D01E3A</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#0C7F45</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorTertiary">#E8A800</item>
+        <item name="colorControlActivated">#0C7F45</item>
+    </style>
+    <!-- Тёмная · Матрица -->
+    <style name="CvSkinMatrix" parent="">
+        <item name="colorPrimary">#4DDF30</item>
+        <item name="colorOnPrimary">#021004</item>
+        <item name="colorPrimaryContainer">#0E3A12</item>
+        <item name="colorOnPrimaryContainer">#DDFFD4</item>
+        <item name="colorSecondary">#2CAF08</item>
+        <item name="colorOnSecondary">#021004</item>
+        <item name="colorSecondaryContainer">#0B2A10</item>
+        <item name="colorOnSecondaryContainer">#DDFFD4</item>
+        <item name="colorTertiary">#9DFF7A</item>
+        <item name="colorControlActivated">#4DDF30</item>
+        <item name="colorSurface">#06140A</item>
+        <item name="colorOnSurface">#DDFFD4</item>
+        <item name="colorSurfaceVariant">#0B2212</item>
+        <item name="colorOnSurfaceVariant">#8FC98A</item>
+        <item name="colorSurfaceContainer">#06140A</item>
+        <item name="colorSurfaceContainerLow">#041008</item>
+        <item name="colorSurfaceContainerHigh">#0B2212</item>
+        <item name="colorSurfaceContainerHighest">#0F2A17</item>
+        <item name="colorOutline">#1F7A12</item>
+        <item name="colorOutlineVariant">#164D10</item>
+        <item name="android:colorBackground">#020805</item>
+        <item name="colorOnBackground">#DDFFD4</item>
+        <item name="android:textColorPrimary">#DDFFD4</item>
+        <item name="android:textColorSecondary">#8FC98A</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+    <!-- Новогодняя ночь -->
+    <style name="CvSkinXmasNight" parent="">
+        <item name="colorPrimary">#FF4D63</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#5A1420</item>
+        <item name="colorOnPrimaryContainer">#EEF4FF</item>
+        <item name="colorSecondary">#F4C552</item>
+        <item name="colorOnSecondary">#050A1C</item>
+        <item name="colorTertiary">#3FBF7F</item>
+        <item name="colorControlActivated">#F4C552</item>
+        <item name="colorSurface">#0B1730</item>
+        <item name="colorOnSurface">#EEF4FF</item>
+        <item name="colorSurfaceVariant">#12223F</item>
+        <item name="colorOnSurfaceVariant">#AFC0DD</item>
+        <item name="colorSurfaceContainer">#0B1730</item>
+        <item name="colorSurfaceContainerHigh">#12223F</item>
+        <item name="colorSurfaceContainerHighest">#18294A</item>
+        <item name="colorOutline">#2E4570</item>
+        <item name="android:colorBackground">#050A1C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+    <!-- Новогодний день -->
+    <style name="CvSkinXmasDay" parent="">
+        <item name="colorPrimary">#C21F38</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFDCE1</item>
+        <item name="colorOnPrimaryContainer">#3A0A12</item>
+        <item name="colorSecondary">#16704A</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorTertiary">#C98A00</item>
+        <item name="colorControlActivated">#16704A</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#10203A</item>
+        <item name="colorSurfaceVariant">#EEF3FB</item>
+        <item name="colorOnSurfaceVariant">#4A5A78</item>
+        <item name="android:colorBackground">#E9F2FF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    </style>
+</resources>
