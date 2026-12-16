@@ -32,17 +32,24 @@ object Plates {
         }
     }
 
-    fun showAd(container: FrameLayout, slot: String = "pass.start") {
+    /**
+     * Плашка в [container]. Отступы [topDp] и [sideDp] — у самой плашки, не у контейнера: когда плашки нет (скрыта, нет
+     * баннеров), контейнер занимает 0 и пустой полосы не остаётся (пакет L, 15.12.2026).
+     */
+    fun showAd(container: FrameLayout, slot: String = "pass.start", topDp: Int = 0, sideDp: Int = 0) {
         val ctx = container.context
         container.removeAllViews()
         val (lk, day) = look(ctx)
+        val d = ctx.resources.displayMetrics.density
         container.addView(CvAdsView(ctx).apply {
             this.ads = ads(ctx)
             this.slot = slot
             line = Brand.get(ctx).line
             look = lk
             this.day = day
-        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins((sideDp * d).toInt(), (topDp * d).toInt(), (sideDp * d).toInt(), 0)
+        })
     }
 
     fun appsPlate(ctx: Context): CvAppsPlateView = CvAppsPlateView(ctx).apply {

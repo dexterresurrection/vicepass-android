@@ -32,6 +32,7 @@ import com.kunzisoft.keepass.services.DatabaseTaskNotificationService
 import com.kunzisoft.keepass.tasks.ActionRunnable
 import uk.zjd.cloudpass.Brand
 import uk.zjd.cloudpass.Cabinet
+import uk.zjd.cloudpass.CabinetAccount
 import uk.zjd.cloudpass.CloudSetupActivity
 import uk.zjd.cloudpass.CloudVault
 import uk.zjd.cloudpass.LoginFlow
@@ -53,6 +54,11 @@ class StartActivity : DatabaseModeActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var routed = false
     private var creating = false
+    /** Какой экран показан (переживает поворот): первый экран, «Где хранить?», «Где ваше хранилище?», мастер-пароль. */
+    private var screen = SCREEN_WELCOME
+    /** «Перенести пароли из другого менеджера»: шаг 1 — создать хранилище, шаг 2 — экран переноса сам после открытия. */
+    private var importFlow = false
+    private var createNote: String? = null
     private lateinit var frame: FrameLayout
     /** Тема оформления (Skins): фон темы под экраном, содержимое — в окне темы; null — классический вид. */
     private var skin: CvSkin? = null
@@ -72,19 +78,44 @@ class StartActivity : DatabaseModeActivity() {
         PendingToken.take(intent)
         frame = FrameLayout(this)
         skin = Skins.shown(this)
-        val screen = FrameLayout(this)
-        screen.addView(frame, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        bg = Skins.under(this, screen, animate = true)
-        setContentView(screen)
+        val root = FrameLayout(this)
+        root.addView(frame, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        bg = Skins.under(this, root, animate = true)
+        setContentView(root)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(frame) { v, insets ->
             val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                 androidx.core.view.WindowInsetsCompat.Type.displayCutout() or androidx.core.view.WindowInsetsCompat.Type.ime())
             v.setPadding(i.left, i.top, i.right, i.bottom)
             androidx.core.view.WindowInsetsCompat.CONSUMED
         }
+        savedInstanceState?.let {
+            screen = it.getString(STATE_SCREEN) ?: SCREEN_WELCOME
+            importFlow = it.getBoolean(STATE_IMPORT, false)
+            createNote = it.getString(STATE_NOTE)
+        }
         showLoader(null)
         // база может быть уже открыта (вернулись в программу) — служба скажет это в onDatabaseRetrieved
-        main.postDelayed({ route() }, 600)
+        main.postDelayed({ route() }, if (savedInstanceState != null) 0L else 600L)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_SCREEN, screen)
+        outState.putBoolean(STATE_IMPORT, importFlow)
+        createNote?.let { outState.putString(STATE_NOTE, it) }
+    }
+
+    /** Системная «Назад» на вложенных экранах — на шаг назад, а не выход из программы. */
+    override fun onDatabaseBackPressed() {
+        if (!creating && screen != SCREEN_WELCOME && !routed) { back(); return }
+        super.onDatabaseBackPressed()
+    }
+
+    private fun back() {
+        when (screen) {
+            SCREEN_CREATE -> if (createNote != null) showWelcome() else showWhere(importFlow) // «Только на этом телефоне» — к выбору места
+            else -> showWelcome()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -129,7 +160,13 @@ class StartActivity : DatabaseModeActivity() {
         if (routed || isFinishing) return
         if (vaultOpen()) { goHome(); return }
         if (CloudVault.file(this).exists()) { openVault(); return }
-        showWelcome()
+        when (screen) { // после поворота — тот же экран
+            SCREEN_WHERE -> showWhere(importFlow)
+            SCREEN_HAVE -> showHave()
+            SCREEN_CREATE -> showCreate(createNote)
+            SCREEN_VICE_SOON -> { Cabinet.init(this); if (Cabinet.loggedIn) showViceSoon() else showWelcome() }
+            else -> showWelcome()
+        }
     }
 
     // ── экраны ──
@@ -173,6 +210,23 @@ class StartActivity : DatabaseModeActivity() {
         })
     }
 
+    /** Вложенные экраны (где хранить, где хранилище, мастер-пароль): значок и имя строкой — чтобы кнопки помещались без прокрутки. */
+    private fun LinearLayout.logoSmall() {
+        val brand = Brand.get(this@StartActivity)
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(ImageView(context).apply { setImageResource(if (brand.vice) R.mipmap.ic_launcher_vice else R.mipmap.ic_launcher) },
+                LinearLayout.LayoutParams(dp(40), dp(40)))
+            addView(TextView(context).apply {
+                text = brand.name
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f); setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(10), 0, 0, 0)
+                skin?.let { setTextColor(it.text.toInt()) }
+            })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+    }
+
     private fun LinearLayout.label(text: String, size: Float = 15f, alpha: Float = 0.85f) = TextView(context).apply {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
@@ -204,40 +258,143 @@ class StartActivity : DatabaseModeActivity() {
         }
     }
 
+    /** Подсказка экрана — окно темы или мягкая карточка, не исчезает. */
+    private fun LinearLayout.hint(title: String?, vararg lines: String, tag: String? = null) =
+        uk.zjd.cloudpass.Hints.box(context, skin, title, lines.toList(), tag).also {
+            addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
+        }
+
+    private fun LinearLayout.option(icon: String, title: String, text: String, primary: Boolean = false, tag: String? = null, click: () -> Unit) {
+        addView(uk.zjd.cloudpass.Hints.option(context, skin, icon, title, text, primary, tag, click))
+    }
+
+    private fun LinearLayout.heading(text: String) = label(text, 22f, 1f).apply { setTypeface(null, Typeface.BOLD); setPadding(0, dp(6), 0, 0) }
+
+    /**
+     * Первый экран (владелец 15.12.2026: «юзер попав в приложение должен видеть юзер френдли экран где он четко понимает
+     * куда и для чего тыкнуть»): четыре крупных действия, у каждого — для чего оно; подсказка сверху не исчезает.
+     */
     private fun showWelcome(error: String? = null) {
         val brand = Brand.get(this)
+        screen = SCREEN_WELCOME
+        importFlow = false
+        createNote = null
+        HomeData.setImportAfterOpen(this, false)
         page {
             logo()
             label(getString(R.string.cp_start_subtitle))
             // сеть подвела после входа — сказать прямо здесь; «Войти» повторит поиск без нового кода
             error?.let { label("⚠ $it", 14f, 1f).setTextColor(0xFFFF8A80.toInt()) }
-            addView(View(context), LinearLayout.LayoutParams(1, dp(24)))
-            button(getString(R.string.cp_start_login, brand.serviceName), primary) { login() }.tag = "cp_start_login"
-            label(getString(R.string.cp_start_login_text), 13f, 0.7f)
-            button(getString(R.string.cp_start_local), outlined) {
-                Remotes.set(this@StartActivity, Remotes.OURS, null)
-                showCreate(null)
-            }
-            button(getString(R.string.cp_start_other_cloud), outlined) {
-                cloudSetup.launch(Intent(this@StartActivity, CloudSetupActivity::class.java))
-            }
-            addView(View(context), LinearLayout.LayoutParams(1, dp(16)))
+            hint(null, getString(R.string.cp_w_hint), tag = "cp_hint_welcome")
+            option("🔐", getString(R.string.cp_w_new), getString(R.string.cp_w_new_text), primary = true, tag = "cp_start_new") { showWhere(false) }
+            option("📲", getString(R.string.cp_w_have), getString(R.string.cp_w_have_text, brand.name), tag = "cp_start_have") { showHave() }
+            option("⇄", getString(R.string.cp_w_import), getString(R.string.cp_w_import_text), tag = "cp_start_import") { showWhere(true) }
+            option("☁", getString(R.string.cp_w_login_any), getString(R.string.cp_w_login_choice), tag = "cp_start_login") { login() }
+            addView(View(context), LinearLayout.LayoutParams(1, dp(12)))
             button("⚙  " + getString(R.string.cp_start_advanced), textual) {
                 FileDatabaseSelectActivity.launch(this@StartActivity)
             }
         }
     }
 
+    /** «Где хранить пароли?» — после «Создать хранилище» и «Перенести пароли» ([forImport]: шаг 1 из 2). */
+    private fun showWhere(forImport: Boolean) {
+        val brand = Brand.get(this)
+        screen = SCREEN_WHERE
+        importFlow = forImport
+        createNote = null
+        page {
+            logoSmall()
+            heading(getString(R.string.cp_where_title))
+            if (forImport) hint(null, getString(R.string.cp_where_step1), getString(R.string.cp_where_hint), tag = "cp_hint_where")
+            else hint(null, getString(R.string.cp_where_hint), tag = "cp_hint_where")
+            option("☁", getString(R.string.cp_where_account, accounts()), getString(R.string.cp_where_account_text), primary = true, tag = "cp_where_account") {
+                markImport(); login()
+            }
+            option("📱", getString(R.string.cp_where_local), getString(R.string.cp_where_local_text), tag = "cp_where_local") {
+                markImport()
+                Remotes.set(this@StartActivity, Remotes.OURS, null)
+                showCreate(null)
+            }
+            option("🗂", getString(R.string.cp_where_cloud), getString(R.string.cp_where_cloud_text, accounts()), tag = "cp_where_cloud") {
+                markImport()
+                cloudSetup.launch(Intent(this@StartActivity, CloudSetupActivity::class.java))
+            }
+            button(getString(R.string.cp_back), textual) { showWelcome() }
+        }
+    }
+
+    /** «Где ваше хранилище?» — после «У меня уже есть хранилище». */
+    private fun showHave() {
+        val brand = Brand.get(this)
+        screen = SCREEN_HAVE
+        importFlow = false
+        createNote = null
+        HomeData.setImportAfterOpen(this, false)
+        page {
+            logoSmall()
+            heading(getString(R.string.cp_have_title))
+            hint(null, getString(R.string.cp_have_hint), tag = "cp_hint_have")
+            option("☁", getString(R.string.cp_have_account, accounts()), getString(R.string.cp_have_account_text), primary = true, tag = "cp_have_account") { login() }
+            option("🗂", getString(R.string.cp_have_cloud), getString(R.string.cp_have_cloud_text), tag = "cp_have_cloud") {
+                cloudSetup.launch(Intent(this@StartActivity, CloudSetupActivity::class.java))
+            }
+            option("📄", getString(R.string.cp_have_file), getString(R.string.cp_have_file_text), tag = "cp_have_file") {
+                FileDatabaseSelectActivity.launch(this@StartActivity)
+            }
+            hint(null, getString(R.string.cp_have_phone_note, accounts()), tag = "cp_hint_have_phone")
+            button(getString(R.string.cp_back), textual) { showWelcome() }
+        }
+    }
+
+    /** «Vice VPN или Cloud VPN» — своя линия первой (аккаунт выбирают в окне входа). */
+    private fun accounts(): String {
+        val vice = Brand.get(this).vice
+        val (a, b) = if (vice) CabinetAccount.VICE to CabinetAccount.CLOUD else CabinetAccount.CLOUD to CabinetAccount.VICE
+        return getString(R.string.cp_acc_or, a.title, b.title)
+    }
+
+    /**
+     * Вошли Vice-аккаунтом, а у Vice-бота Pass пока выключен (403 на pass-token): честная надпись и два пути — войти
+     * Cloud-аккаунтом или работать без входа (VICE-ACCOUNTS.md п.5: не ошибка).
+     */
+    private fun showViceSoon() {
+        screen = SCREEN_VICE_SOON
+        page {
+            logoSmall()
+            heading(getString(R.string.cp_vice_soon_title))
+            hint(null, getString(R.string.cp_vice_soon), tag = "cp_hint_vice_soon")
+            option("☁", getString(R.string.cp_vice_soon_cloud), getString(R.string.cp_vice_soon_cloud_text), primary = true, tag = "cp_vice_soon_cloud") {
+                Cabinet.logout()
+                Cabinet.choose(CabinetAccount.CLOUD)
+                login()
+            }
+            option("📱", getString(R.string.cp_vice_soon_local), getString(R.string.cp_vice_soon_local_text), tag = "cp_vice_soon_local") {
+                Cabinet.logout()
+                Remotes.set(this@StartActivity, Remotes.OURS, null)
+                showCreate(null)
+            }
+            button(getString(R.string.cp_back), textual) { Cabinet.logout(); showWelcome() }
+        }
+    }
+
+    /** Шаг 2 переноса откроется сам на главном экране, когда хранилище будет готово (HomeActivity). */
+    private fun markImport() = HomeData.setImportAfterOpen(this, importFlow)
+
     private fun showCreate(note: String?) {
+        screen = SCREEN_CREATE
+        createNote = note
         page(still = true) {
-            logo()
+            logoSmall()
             label(getString(R.string.cp_create_title), 20f, 1f).setTypeface(null, Typeface.BOLD)
             note?.let { label(it, 14f, 0.9f) }
+            hint(null, getString(R.string.cp_create_what), getString(R.string.cp_create_keep), tag = "cp_hint_create")
             label(getString(R.string.cp_master_rules), 13f, 0.75f)
             val pw = passwordField(getString(R.string.cp_master_hint))
             val pw2 = passwordField(getString(R.string.cp_master_repeat))
             addView(pw.first)
             addView(pw2.first)
+            label(getString(R.string.cp_create_do), 14f, 0.95f).tag = "cp_hint_create_do"
             label(getString(R.string.cp_create_where, where()), 12f, 0.7f)
             button(getString(R.string.cp_create_button), primary) {
                 val a = pw.second.text?.toString().orEmpty()
@@ -248,14 +405,24 @@ class StartActivity : DatabaseModeActivity() {
                     a != b -> pw2.first.error = getString(R.string.error_pass_match)
                     else -> create(a.toCharArray())
                 }
-            }.tag = "cp_create"
-            button(getString(R.string.cp_back), textual) { showWelcome() }
+            }.also { createBtn ->
+                createBtn.tag = "cp_create"
+                // «Готово» на клавиатуре во втором поле = «Создать хранилище» (кнопка может быть под клавиатурой)
+                pw2.second.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                pw2.second.setOnEditorActionListener { _, id, ev ->
+                    if (id == android.view.inputmethod.EditorInfo.IME_ACTION_DONE ||
+                        (ev?.keyCode == android.view.KeyEvent.KEYCODE_ENTER && ev.action == android.view.KeyEvent.ACTION_DOWN)) {
+                        createBtn.performClick(); true
+                    } else false
+                }
+            }
+            button(getString(R.string.cp_back), textual) { back() }
         }
     }
 
     private fun where(): String = when {
         !Remotes.configured(this) -> getString(R.string.cp_where_phone)
-        Remotes.kind(this) == Remotes.OURS -> getString(R.string.cp_cloud_ours, Brand.get(this).serviceName)
+        Remotes.kind(this) == Remotes.OURS -> getString(R.string.cp_cloud_ours, Cabinet.account.title)
         else -> Remotes.label(this)
     }
 
@@ -300,11 +467,13 @@ class StartActivity : DatabaseModeActivity() {
                 if (isFinishing) return@post
                 r.onSuccess { state ->
                     when (state) {
-                        CloudVault.Opening.READY, CloudVault.Opening.OFFLINE -> unlock()
+                        CloudVault.Opening.READY -> unlock(found = true) // хранилище пришло из облака — «пароль с другого устройства»
+                        CloudVault.Opening.OFFLINE -> unlock()
                         CloudVault.Opening.NO_VAULT -> showCreate(getString(R.string.cp_start_new_vault))
                         CloudVault.Opening.LOGIN -> showWelcome()
                     }
                 }.onFailure { e ->
+                    if (Cabinet.viceOff(e) && !CloudVault.file(app).exists()) { showViceSoon(); return@onFailure }
                     val msg = e.message ?: getString(R.string.cp_sync_error)
                     toast(msg)
                     if (CloudVault.file(app).exists()) unlock() else showWelcome(msg)
@@ -330,10 +499,11 @@ class StartActivity : DatabaseModeActivity() {
         }
     }
 
-    private fun unlock() {
+    /** Экран мастер-пароля простыми словами (MainCredentialActivity, простой режим); [found] — хранилище нашлось в облаке. */
+    private fun unlock(found: Boolean = false) {
         routed = true
         try {
-            MainCredentialActivity.launch(this, CloudVault.uri(this), null, null)
+            MainCredentialActivity.launchSimple(this, CloudVault.uri(this), found)
             finish()
         } catch (e: Exception) {
             routed = false
@@ -346,6 +516,8 @@ class StartActivity : DatabaseModeActivity() {
         if (creating) return
         creating = true
         CloudVault.dir(this)
+        // клавиатура больше не нужна: дальше — «Создаю хранилище…» и главный экран
+        currentFocus?.let { (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(it.windowToken, 0) }
         showLoader(getString(R.string.cp_creating))
         try {
             mDatabaseViewModel.createDatabase(CloudVault.uri(this), MainCredential(password))
@@ -365,6 +537,14 @@ class StartActivity : DatabaseModeActivity() {
 
     companion object {
         const val MIN_MASTER = 8
+        private const val SCREEN_WELCOME = "welcome"
+        private const val SCREEN_WHERE = "where"
+        private const val SCREEN_HAVE = "have"
+        private const val SCREEN_CREATE = "create"
+        private const val SCREEN_VICE_SOON = "vice_soon"
+        private const val STATE_SCREEN = "cp_screen"
+        private const val STATE_IMPORT = "cp_import"
+        private const val STATE_NOTE = "cp_note"
 
         fun launch(context: Context) {
             context.startActivity(Intent(context, StartActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))

@@ -40,7 +40,9 @@ open class Education(val activity: Activity) {
                                              listener: TapTargetView.Listener,
                                              saveEducationStringId: Int): Boolean {
         var doEducation = false
+        // Cloud Pass: у хранилища простого режима подсказки постоянные, на самих экранах — без одноразовых всплывающих
         if (isEducationScreensEnabled()
+            && !uk.zjd.cloudpass.Hints.noTutorials(activity)
             && !mOneEducationHintOpen
             && !isEducationAlreadyPerformed) {
             try {

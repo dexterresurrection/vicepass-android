@@ -47,6 +47,7 @@ object LoginFlow {
     private fun showCode(a: Activity, code: DeviceCode, done: (Boolean) -> Unit) {
         var alive = true
         var reported = false
+        var switching = false // человек выбрал другой аккаунт: окно закроется и откроется снова с кодом того кабинета
         // экран мог закрыться или пересоздаться за время ожидания — тогда не трогаем его
         fun gone() = a.isFinishing || a.isDestroyed
         fun finish(ok: Boolean) { if (!reported && !gone()) { reported = true; done(ok) } }
@@ -61,6 +62,37 @@ object LoginFlow {
                     .apply { topMargin = dp(a, 6) }
             }
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(a, 20), dp(a, 8), dp(a, 20), 0) }
+        var dlgRef: AlertDialog? = null
+        // аккаунт: Vice VPN или Cloud VPN (владелец 16.12.2026) — своя линия первой; другой выбор = новый код у его кабинета
+        val acc = Cabinet.account
+        val order = if (Brand.get(a).vice) listOf(CabinetAccount.VICE, CabinetAccount.CLOUD) else listOf(CabinetAccount.CLOUD, CabinetAccount.VICE)
+        box.addView(com.google.android.material.button.MaterialButtonToggleGroup(a).apply {
+            isSingleSelection = true
+            isSelectionRequired = true
+            tag = "cp_login_account"
+            for (x in order) addView(MaterialButton(a, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                id = android.view.View.generateViewId()
+                tag = x
+                isAllCaps = false
+                text = x.title
+                contentDescription = x.title
+                if (x == acc) post { (parent as? com.google.android.material.button.MaterialButtonToggleGroup)?.check(id) }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addOnButtonCheckedListener { g, id, checked ->
+                val x = g.findViewById<android.view.View>(id)?.tag as? CabinetAccount ?: return@addOnButtonCheckedListener
+                if (!checked || x == Cabinet.account || switching) return@addOnButtonCheckedListener
+                try { Cabinet.choose(x) } catch (e: Exception) { toast(a, e.message ?: ""); return@addOnButtonCheckedListener }
+                switching = true
+                alive = false
+                dlgRef?.let { close(it) }
+                start(a, done)
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        box.addView(TextView(a).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); alpha = 0.85f
+            text = a.getString(R.string.cp_acc_pick_hint, acc.bot)
+            setPadding(0, dp(a, 4), 0, dp(a, 10))
+        })
         box.addView(TextView(a).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); text = a.getString(R.string.cp_code_hint) })
         box.addView(TextView(a).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f); setTypeface(typeface, Typeface.BOLD)
@@ -72,7 +104,8 @@ object LoginFlow {
         val via = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
         box.addView(via)
         io.execute {
-            val donors = runCatching { uk.zjd.signin.SignIn.donors(a, uk.zjd.signin.SignIn.CLOUD) }.getOrDefault(emptyList())
+            // общий вход: только приложения с входом в тот же аккаунт (Vice-донор → Vice)
+            val donors = runCatching { uk.zjd.signin.SignIn.donors(a, acc.signIn) }.getOrDefault(emptyList())
             if (donors.isEmpty()) return@execute
             main.post {
                 if (gone()) return@post
@@ -89,10 +122,11 @@ object LoginFlow {
         }
         box.addView(btn(a.getString(R.string.cp_open_cabinet), true) { open(a, code.verificationUrl) })
         code.telegramUrl?.let { url -> box.addView(btn(a.getString(R.string.cp_open_telegram), false) { open(a, url) }) }
-        val dlg = AlertDialog.Builder(a).setTitle(a.getString(R.string.cp_login_title, Brand.get(a).serviceName)).setView(box)
+        val dlg = AlertDialog.Builder(a).setTitle(a.getString(R.string.cp_login_title, acc.title)).setView(android.widget.ScrollView(a).apply { addView(box) })
             .setNegativeButton(android.R.string.cancel) { _, _ -> alive = false }
-            .setOnDismissListener { alive = false; main.postDelayed({ finish(false) }, 300) }
+            .setOnDismissListener { alive = false; if (!switching) main.postDelayed({ finish(false) }, 300) }
             .show()
+        dlgRef = dlg
         val until = System.currentTimeMillis() + code.expiresIn * 1000L
         io.execute {
             while (alive && System.currentTimeMillis() < until) {
@@ -101,7 +135,8 @@ object LoginFlow {
                 when (try { Cabinet.devicePoll(code.token) } catch (e: Exception) { main.post { toast(a, e.message ?: "") }; PollState.EXPIRED }) {
                     PollState.DONE -> {
                         // сразу проверим, пускает ли сервер хранилища
-                        val err = try { PassApi.forget(); PassApi.meta(); null } catch (e: Exception) { e.message }
+                        // у Vice-бота Pass может быть ещё выключен — это не ошибка входа (экран «скоро включим» скажет сам)
+                        val err = try { PassApi.forget(); PassApi.meta(); null } catch (e: Exception) { if (Cabinet.viceOff(e)) null else e.message }
                         main.post {
                             finish(true)
                             close(dlg)

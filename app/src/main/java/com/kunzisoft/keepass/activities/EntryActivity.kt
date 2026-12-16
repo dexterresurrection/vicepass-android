@@ -163,6 +163,8 @@ class EntryActivity : DatabaseLockActivity() {
         tagsListView = findViewById(R.id.entry_tags_list_view)
         entryContentTab = findViewById(R.id.entry_content_tab)
         entryProgress = findViewById(R.id.entry_progress)
+        // Cloud Pass: постоянная подсказка вместо одноразового «обучения» (хранилище простого режима)
+        uk.zjd.cloudpass.Hints.aboveContent(this, R.id.entry_content, getString(R.string.cp_tip_entry))
         lockView = findViewById(R.id.lock_button)
         loadingView = findViewById(R.id.loading)
         editFab = findViewById(R.id.entry_edit_fab)

@@ -30,12 +30,22 @@ class ImportActivity : StylishActivity() {
     class Source(val id: String, val name: Int, val hint: Int, val what: Int, val act: Act)
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+    /** Тема оформления: небо под экраном, карточки — окна темы; null — классический вид. */
+    private var skin: uk.zjd.cvdesign.CvSkin? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.cp_imp_title)
+        skin = uk.zjd.cloudpass.Skins.shown(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(24)) }
         col.addView(text(getString(R.string.cp_imp_title), 22f, bold = true).apply { setPadding(dp(4), dp(8), dp(4), dp(8)) })
+        // постоянная подсказка: как перенести (и «шаг 2 из 2», если пришли с первого экрана)
+        val steps = listOfNotNull(
+            if (intent.getBooleanExtra(EXTRA_STEP2, false)) getString(R.string.cp_imp_step2) else null,
+            getString(R.string.cp_imp_steps),
+        )
+        col.addView(uk.zjd.cloudpass.Hints.box(this, skin, null, steps, "cp_hint_import"),
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
         col.addView(text(getString(R.string.cp_imp_intro), 14f).apply { setPadding(dp(4), 0, dp(4), 0) })
         for ((head, list) in GROUPS) {
             col.addView(text(getString(head), 18f, bold = true).apply { setPadding(dp(4), dp(18), dp(4), dp(6)) })
@@ -44,7 +54,16 @@ class ImportActivity : StylishActivity() {
         col.addView(text(getString(R.string.cp_imp_cm_note), 13f).apply { setPadding(dp(4), dp(16), dp(4), 0); alpha = 0.8f })
         col.addView(text(getString(R.string.cp_imp_delete_note), 13f).apply { setPadding(dp(4), dp(8), dp(4), 0); alpha = 0.8f })
         val scroll = ScrollView(this).apply { addView(col); tag = "cp_import_list" }
-        setContentView(scroll)
+        // экран открывается сверху — с подсказкой «Как перенести»: без сенсорного режима (клавиатура, пульт) фокус первой
+        // кнопки прокручивал вниз (нашёл эмулятор); фокус — на самом списке, прокрутка — к началу, когда окно получит фокус
+        col.isFocusable = true
+        col.isFocusableInTouchMode = true
+        col.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        topCol = col
+        topScroll = scroll
+        setContentView(uk.zjd.cloudpass.Skins.wrap(this, scroll))
+        col.requestFocus()
+        scroll.post { scroll.scrollTo(0, 0) }
         ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
             val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(i.left, i.top, i.right, i.bottom)
@@ -52,11 +71,23 @@ class ImportActivity : StylishActivity() {
         }
     }
 
+    private var topCol: android.view.View? = null
+    private var topScroll: ScrollView? = null
+    private var toppedOnce = false
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || toppedOnce) return
+        toppedOnce = true
+        topScroll?.post { topCol?.requestFocus(); topScroll?.scrollTo(0, 0) }
+    }
+
     private fun text(s: String, sp: Float, bold: Boolean = false) = TextView(this).apply {
         text = s
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         if (bold) setTypeface(typeface, Typeface.BOLD)
         setTextIsSelectable(false)
+        skin?.let { setTextColor(it.text.toInt()) }
     }
 
     private fun card(s: Source): MaterialCardView {
@@ -79,7 +110,9 @@ class ImportActivity : StylishActivity() {
             if (s.act == Act.DIRECT && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
                 addView(text(getString(R.string.cp_imp_direct_old_android), 13f).apply { setPadding(0, dp(4), 0, 0) })
         }
+        skin?.let { sk -> inner.background = uk.zjd.cvdesign.CvSkinWindow.drawable(this, sk) }
         return MaterialCardView(this).apply {
+            if (skin != null) { setCardBackgroundColor(android.graphics.Color.TRANSPARENT); cardElevation = 0f; strokeWidth = 0; radius = dp(16).toFloat() }
             addView(inner)
             tag = "cp_imp_" + s.id
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
@@ -99,6 +132,8 @@ class ImportActivity : StylishActivity() {
     companion object {
         const val EXTRA_ACT = "cp_imp_act"
         const val EXTRA_SOURCE = "cp_imp_source"
+        /** Пришли с первого экрана («Перенести пароли из другого менеджера»): хранилище только что создано. */
+        const val EXTRA_STEP2 = "cp_imp_step2"
 
         val GROUPS: List<Pair<Int, List<Source>>> = listOf(
             R.string.cp_imp_group_direct to listOf(

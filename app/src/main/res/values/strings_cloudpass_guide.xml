@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud Pass 0.2.5: a clear first screen and permanent hints on screens (owner 15.12.2026). Hints never disappear: they
+     are text on the screen itself, not popups and not one-time tutorials. No "database", "KDBX", "vault.kdbx" words. -->
+<resources>
+    <!-- first screen -->
+    <string name="cp_w_hint">Where do we start? Tap what fits you. Changed your mind? Come back here with “Back”.</string>
+    <string name="cp_w_new">Create a password vault</string>
+    <string name="cp_w_new_text">Start from scratch. A vault is a protected place for your passwords and 2FA codes. It opens with one master password that you choose.</string>
+    <string name="cp_w_have">I already have a vault</string>
+    <string name="cp_w_have_text">Using %1$s on another phone or computer? We will connect the same vault here.</string>
+    <string name="cp_w_import">Move passwords from another manager</string>
+    <string name="cp_w_import_text">From Google, Apple, Chrome, Yandex, Bitwarden, 1Password, Google Authenticator and others. First we create a vault, then move them in.</string>
+    <string name="cp_w_login_text">To have your passwords on all your devices. If the account has a vault, it opens; if not, we create one.</string>
+    <!-- where to keep -->
+    <string name="cp_where_title">Where to keep your passwords?</string>
+    <string name="cp_where_hint">Passwords are always encrypted with your master password. Choose where the vault lives — you can change it later.</string>
+    <string name="cp_where_step1">Step 1 of 2: create a vault to move your passwords into. Step 2: choose where to move them from.</string>
+    <string name="cp_where_account">In your %1$s account — on all devices</string>
+    <string name="cp_where_account_text">Recommended: your phone and computer will see the same passwords. You will need to sign in.</string>
+    <string name="cp_where_local">Only on this phone</string>
+    <string name="cp_where_local_text">No account. You can sign in and turn on sync later — nothing will be lost.</string>
+    <string name="cp_where_cloud">In your own cloud</string>
+    <string name="cp_where_cloud_text">Google Drive, Yandex Disk, Dropbox, OneDrive, GitHub or Nextcloud — if you don’t want a %1$s account.</string>
+    <!-- already have a vault -->
+    <string name="cp_have_title">Where is your vault?</string>
+    <string name="cp_have_hint">Choose where the vault is now. Then enter its master password — the one you chose on the other device.</string>
+    <string name="cp_have_account">In your %1$s account</string>
+    <string name="cp_have_account_text">You signed in on the other device — after signing in here the vault downloads by itself.</string>
+    <string name="cp_have_cloud">In a cloud: Google Drive, Yandex Disk, GitHub, Nextcloud</string>
+    <string name="cp_have_cloud_text">Choose the same cloud as on the other device.</string>
+    <string name="cp_have_file">A KeePass file on this phone</string>
+    <string name="cp_have_file_text">A vault from KeePass, KeePassXC or KeePassDX — a file picker opens.</string>
+    <string name="cp_have_phone_note">The vault is only on another phone, without a cloud? Open “More” → “Account and cloud” there, sign in, then choose “In your %1$s account” here.</string>
+    <!-- choose a master password -->
+    <string name="cp_create_what">The master password is the only password you need to remember: it opens the vault with all your other passwords and codes.</string>
+    <string name="cp_create_keep">Write it down and keep it safe. We don’t know it: if it is forgotten, nobody can open the vault.</string>
+    <string name="cp_create_do">Enter the master password twice and tap “Create vault”.</string>
+    <!-- enter the master password -->
+    <string name="cp_unlock_vault">Password vault</string>
+    <string name="cp_unlock_title">Enter your master password</string>
+    <string name="cp_unlock_what">It is the password you chose when you created the vault. It opens all your passwords and 2FA codes.</string>
+    <string name="cp_unlock_found">Your account has a vault. Enter the master password you chose on the other device.</string>
+    <string name="cp_unlock_do">Type it in the field and tap “Open” at the bottom of the screen.</string>
+    <string name="cp_unlock_auto">The vault closes by itself when you are not using the app, so nobody else sees your passwords.</string>
+    <string name="cp_unlock_forgot">Forgot the master password?</string>
+    <string name="cp_unlock_forgot_text">Only you know the master password: it is neither on the phone nor on our servers, so it cannot be recovered or reset.\n\nCheck the keyboard language and capital letters, try the variants you usually use.\n\nIf the vault is open on another of your devices right now, you can change the master password there.</string>
+    <!-- main screen -->
+    <string name="cp_guide_pass_title">Your passwords will be here</string>
+    <string name="cp_guide_pass_1">Tap “Add password” to save the login and password of a site or app.</string>
+    <string name="cp_guide_pass_2">Already have passwords in Google, Apple, a browser or another manager? Move them here.</string>
+    <string name="cp_guide_more">“More” (⚙ at the top): account and cloud, moving, appearance, settings.</string>
+    <string name="cp_guide_import">Move from another manager</string>
+    <string name="cp_guide_tok_title">Your 2FA codes will be here</string>
+    <string name="cp_guide_tok_1">A token is a two-factor (2FA) code, like in Google Authenticator: a site asks for it after the password.</string>
+    <string name="cp_guide_tok_2">Turning on 2FA and the site shows a QR code? Tap “Add token” and point the camera.</string>
+    <string name="cp_tip_pass">Tap an entry to see its login and password. ⧉ on the right copies the password. Hold an entry to edit or delete it.</string>
+    <string name="cp_tip_tok">Tap a code to copy it, then paste it on the site. The code changes every 30 seconds: the ring shows how much time is left. Hold to edit or delete.</string>
+    <string name="cp_tip_drag">Drag by ≡ to change the order.</string>
+    <string name="cp_tip_search">Nothing found. Shorten the query or search by site, login or name.</string>
+    <!-- adding -->
+    <string name="cp_add_pw_hint">Save the login and password of a site or app — later you can copy them with one tap, and the phone can fill them in for you.</string>
+    <string name="cp_add_pw_gen_hint">“Generate a strong password” makes a hard password for you — handy when you sign up or change a password on a site.</string>
+    <string name="cp_add_pw_do">Fill in at least the site or the login and tap “Save”.</string>
+    <string name="cp_tok_how">How to add a 2FA code? Choose a way:</string>
+    <string name="cp_token_scan_text">A site shows a QR code when you turn on two-factor authentication.</string>
+    <string name="cp_token_manual_text">The QR code won’t scan? The site shows a key of letters and digits next to it.</string>
+    <string name="cp_token_paste_text">Copied a link to a code — we paste it from the clipboard.</string>
+    <string name="cp_import_ga_text">All codes at once: in Authenticator “Transfer accounts” → “Export”, here — the camera.</string>
+    <string name="cp_token_manual_hint">The setup key is a string of letters and digits that the site shows next to the QR code. Service and account help you recognise the code in the list.</string>
+    <!-- import -->
+    <string name="cp_imp_steps">How to move:\n1. Find your password manager or code app below.\n2. Make an “Export” in it as the card says — you get a file.\n3. Come back and tap “Choose file” on the same card.\nDelete the export file afterwards: it holds passwords in plain text.</string>
+    <string name="cp_imp_step2">Step 2 of 2: the vault is ready. Now choose where to move your passwords from.</string>
+    <!-- account and cloud -->
+    <string name="cp_acc_hint">Here: where the copy of your passwords lives and how it gets to your other devices. Sync runs by itself: when the vault opens and after every change.</string>
+    <string name="cp_acc_change_hint">Choose another place: the %1$s cloud, Yandex Disk, Google Drive, GitHub or only this phone.</string>
+    <string name="cp_acc_login_hint">Signing in keeps the vault on all your devices.</string>
+    <string name="cp_acc_sync_hint">Send your changes and get new ones from other devices — if you don’t want to wait.</string>
+    <string name="cp_acc_history_hint">Bring the vault back to how it was: the server keeps earlier versions.</string>
+    <string name="cp_acc_conflict_hint">If the same thing was changed on two devices and sync stopped with an error.</string>
+    <string name="cp_acc_update_hint">Check for a new version of the app.</string>
+    <!-- entry: view and edit -->
+    <string name="cp_tip_entry">Tap the copy icon next to a field to copy it. The pencil at the bottom right edits the entry.</string>
+    <string name="cp_tip_edit">Change the fields and tap ✓ at the bottom right to save. The icon next to the password generates a strong one.</string>
+    <!-- account: Vice VPN or Cloud VPN (owner 16.12.2026: "both accounts in every app") -->
+    <string name="cp_acc_pick_hint">Vice VPN and Cloud VPN have separate accounts: choose the one with your subscription or bot (@%1$s).</string>
+    <string name="cp_w_login_any">Sign in to your account</string>
+    <string name="cp_w_login_choice">Vice VPN or Cloud VPN — you choose in the sign-in window: they are separate accounts. Your passwords will be on all your devices.</string>
+    <string name="cp_vice_soon">Vice accounts for Pass are coming soon. For now you can sign in with a Cloud account or work without signing in — passwords stay on this device.</string>
+    <string name="cp_vice_soon_title">Vice accounts for Pass are coming soon</string>
+    <string name="cp_vice_soon_cloud">Sign in with a Cloud account</string>
+    <string name="cp_vice_soon_cloud_text">Cloud VPN account (@CloudVPNsafebot): passwords on all your devices.</string>
+    <string name="cp_vice_soon_local">Work without signing in</string>
+    <string name="cp_vice_soon_local_text">The vault stays on this phone only. You can sign in later — nothing will be lost.</string>
+    <string name="cp_account_which">Account: %1$s (@%2$s)</string>
+    <string name="cp_acc_or">%1$s or %2$s</string>
+</resources>

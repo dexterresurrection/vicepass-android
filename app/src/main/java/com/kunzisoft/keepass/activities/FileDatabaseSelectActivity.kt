@@ -435,7 +435,7 @@ class FileDatabaseSelectActivity : DatabaseModeActivity() {
         // Cloud Pass: реклама и обновления — только в обычном режиме (не в автозаполнении и выборе записи)
         val adBox = findViewById<android.widget.FrameLayout>(R.id.cp_ads_container)
         if (mSpecialMode == SpecialMode.DEFAULT) {
-            adBox?.let { uk.zjd.cloudpass.Plates.showAd(it) }
+            adBox?.let { uk.zjd.cloudpass.Plates.showAd(it, topDp = 6, sideDp = 12) }
             uk.zjd.cloudpass.Updater.offer(this)
         } else {
             adBox?.removeAllViews()

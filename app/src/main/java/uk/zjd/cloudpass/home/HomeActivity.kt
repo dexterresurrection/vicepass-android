@@ -73,7 +73,9 @@ class HomeActivity : DatabaseLockActivity() {
     private lateinit var toolbar: MaterialToolbar
     private lateinit var tabs: TabLayout
     private lateinit var listView: RecyclerView
-    private lateinit var emptyView: TextView
+    /** Пустой список: подсказка «что здесь будет и что нажать» с кнопками (постоянная, в окне темы). */
+    private lateinit var emptyView: android.widget.ScrollView
+    private lateinit var emptyBox: FrameLayout
     private lateinit var syncLine: TextView
     private lateinit var hintBox: FrameLayout
     private lateinit var fab: ExtendedFloatingActionButton
@@ -184,11 +186,12 @@ class HomeActivity : DatabaseLockActivity() {
             clipToPadding = false
             setPadding(0, dp(4), 0, dp(96))
         }
-        emptyView = TextView(this).apply {
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); alpha = 0.8f
-            setPadding(dp(32), dp(48), dp(32), dp(48))
+        emptyBox = FrameLayout(this)
+        emptyView = android.widget.ScrollView(this).apply {
+            clipToPadding = false
+            setPadding(dp(12), dp(10), dp(12), dp(96)) // снизу — место под кнопкой «Добавить»
             visibility = View.GONE
+            addView(emptyBox)
         }
         fab = ExtendedFloatingActionButton(this).apply {
             setIconResource(R.drawable.ic_add_white_24dp)
@@ -200,7 +203,7 @@ class HomeActivity : DatabaseLockActivity() {
         }
         val listFrame = FrameLayout(this).apply {
             addView(listView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            addView(emptyView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(emptyView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addView(fab, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.END).apply { setMargins(dp(16), dp(16), dp(16), dp(20)) })
         }
@@ -246,10 +249,6 @@ class HomeActivity : DatabaseLockActivity() {
         fab.backgroundTintList = android.content.res.ColorStateList.valueOf(s.accent.toInt())
         fab.setTextColor(s.onAccent.toInt())
         fab.iconTint = android.content.res.ColorStateList.valueOf(s.onAccent.toInt())
-        emptyView.background = CvSkinWindow.drawable(this, s)
-        emptyView.setTextColor(s.text.toInt())
-        emptyView.alpha = 1f
-        (emptyView.layoutParams as? FrameLayout.LayoutParams)?.let { it.setMargins(dp(16), dp(24), dp(16), 0); emptyView.layoutParams = it }
     }
 
     /** Новогодняя тема (Holiday): гирлянда свисает из-под вкладок «Пароли / Токены». */
@@ -295,7 +294,6 @@ class HomeActivity : DatabaseLockActivity() {
         CloudVault.pullIfChanged(this, mDatabase?.fileUri)
         CloudVault.listeners.add(syncListener)
         renderSync()
-        renderHint()
         main.removeCallbacks(ticker)
         main.post(ticker)
         reload()
@@ -315,9 +313,17 @@ class HomeActivity : DatabaseLockActivity() {
         takePending()
     }
 
+    /** Шаг 2 «Перенести пароли из другого менеджера» с первого экрана: хранилище готово — сразу экран переноса. */
+    private fun importAfterOpen() {
+        if (mDatabase?.loaded != true || isFinishing || !HomeData.importAfterOpen(this)) return
+        HomeData.setImportAfterOpen(this, false)
+        runCatching { importSources.launch(Intent(this, ImportActivity::class.java).putExtra(ImportActivity.EXTRA_STEP2, true)) }
+    }
+
     /** Ссылка otpauth:// или картинка «Поделиться» из другого приложения — только в открытую базу и с подтверждением. */
     private fun takePending() {
         if (mDatabase?.loaded != true || isFinishing) return
+        importAfterOpen()
         // файл экспорта «Поделиться» / «Открыть с помощью» — тот же путь, что «Выбрать файл»: «Перенести?»
         PendingImport.consume()?.let { Transfer.importBytes(this, it.name, it.data, it.uri, picked = false) }
         val text = PendingToken.consume() ?: return
@@ -357,11 +363,50 @@ class HomeActivity : DatabaseLockActivity() {
         shown = HomeData.sorted(inTab.filter { HomeData.matches(it, query) }, mode, order).toMutableList()
         adapter.notifyDataSetChanged()
         emptyView.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
-        emptyView.text = when {
-            query.isNotBlank() -> getString(R.string.cp_nothing_found)
-            tab == Tab.TOKENS -> getString(R.string.cp_empty_tokens)
-            else -> getString(R.string.cp_empty_passwords)
+        renderGuide()
+        renderHint()
+    }
+
+    /**
+     * Пустой список — подсказка прямо на экране (владелец 15.12.2026: «на самом экране должны быть подсказки что нажать
+     * и для чего и они не должны исчезать»): что здесь будет, что нажать, и кнопки. Строится при каждом показе.
+     */
+    private fun renderGuide() {
+        if (!::emptyBox.isInitialized) return
+        emptyBox.removeAllViews()
+        if (shown.isNotEmpty() || mDatabase?.loaded != true) return
+        val sk = skin
+        val box = when {
+            query.isNotBlank() -> uk.zjd.cloudpass.Hints.box(this, sk, null, listOf(getString(R.string.cp_tip_search)), "cp_guide_search")
+            tab == Tab.TOKENS -> uk.zjd.cloudpass.Hints.box(this, sk, getString(R.string.cp_guide_tok_title),
+                listOf(getString(R.string.cp_guide_tok_1), getString(R.string.cp_guide_tok_2)), "cp_guide_tokens")
+            else -> uk.zjd.cloudpass.Hints.box(this, sk, getString(R.string.cp_guide_pass_title),
+                listOf(getString(R.string.cp_guide_pass_1), getString(R.string.cp_guide_pass_2)), "cp_guide_passwords")
         }
+        if (query.isBlank()) {
+            fun btn(text: String, primary: Boolean, click: () -> Unit) = com.google.android.material.button.MaterialButton(this, null,
+                if (primary) com.google.android.material.R.attr.materialButtonStyle else com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                this.text = text
+                isAllCaps = false
+                if (primary && sk != null) {
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(sk.accent.toInt())
+                    setTextColor(sk.onAccent.toInt())
+                }
+                if (!primary && sk != null) setTextColor(sk.text.toInt())
+                setOnClickListener { click() }
+                box.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            }
+            if (tab == Tab.TOKENS) {
+                btn(getString(R.string.cp_add_token), true) { onAdd() }
+                btn(getString(R.string.cp_import_ga), false) { scan(migration = true) }
+            } else {
+                btn(getString(R.string.cp_add_password), true) { onAdd() }
+                btn(getString(R.string.cp_guide_import), false) { runCatching { importSources.launch(Intent(this, ImportActivity::class.java)) } }
+            }
+            box.addView(uk.zjd.cloudpass.Hints.text(this, sk, getString(R.string.cp_guide_more), 13f, dim = true),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        }
+        emptyBox.addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     private fun switchTab(t: Tab) {
@@ -374,7 +419,6 @@ class HomeActivity : DatabaseLockActivity() {
     private fun renderTabChrome() {
         fab.text = getString(if (tab == Tab.TOKENS) R.string.cp_add_token else R.string.cp_add_password)
         if (!fab.isExtended) fab.extend()
-        renderHint()
     }
 
     private fun renderSync() {
@@ -390,46 +434,56 @@ class HomeActivity : DatabaseLockActivity() {
         }
     }
 
-    /** Подсказка «Включите автозаполнение» — над паролями, пока не включено или не закрыто. */
+    /**
+     * Над списком — постоянные подсказки: что нажать в списке (есть записи) и «Включите автозаполнение» (пока не включено).
+     * Без крестика: подсказка уходит, только когда сделано то, о чём она (владелец 15.12.2026: подсказки не исчезают).
+     */
     private fun renderHint() {
         if (!::hintBox.isInitialized) return
         hintBox.removeAllViews()
-        if (tab != Tab.PASSWORDS || Build.VERSION.SDK_INT < Build.VERSION_CODES.O || HomeData.autofillHintClosed(this)) return
-        val am = getSystemService(android.view.autofill.AutofillManager::class.java) ?: return
-        if (am.hasEnabledAutofillServices() || !am.isAutofillSupported) return
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val sk = skin
-        hintBox.addView(MaterialCardView(this).apply {
-            radius = dp(12).toFloat()
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(12), dp(6), dp(12), dp(2))
-            }
-            // в теме оформления — окно темы (у MaterialCardView своя подложка — прозрачная, окно рисует содержимое)
-            if (sk != null) { setCardBackgroundColor(Color.TRANSPARENT); cardElevation = 0f; strokeWidth = 0; radius = dp(16).toFloat() }
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(10), dp(6), dp(10))
-                if (sk != null) background = CvSkinWindow.drawable(context, sk)
-                addView(TextView(context).apply {
-                    text = getString(R.string.cp_autofill_hint, Brand.get(this@HomeActivity).name)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    if (sk != null) setTextColor(sk.text.toInt())
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(com.google.android.material.button.MaterialButton(context, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                    text = getString(R.string.cp_autofill_on); isAllCaps = false
-                    setOnClickListener {
-                        runCatching {
-                            startActivity(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).setData(Uri.parse("package:$packageName")))
-                        }
+        val mp = { top: Int -> LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(12), dp(top), dp(12), dp(2)) } }
+        if (shown.isNotEmpty()) {
+            val manual = HomeData.sortMode(this, tab) == SortMode.MANUAL && query.isBlank()
+            val tip = getString(if (tab == Tab.TOKENS) R.string.cp_tip_tok else R.string.cp_tip_pass) +
+                if (manual && shown.size > 1) " " + getString(R.string.cp_tip_drag) else ""
+            col.addView(uk.zjd.cloudpass.Hints.box(this, sk, null, listOf(tip), "cp_tip").apply {
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                (getChildAt(0) as? TextView)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            }, mp(6))
+        }
+        autofillCard()?.let { col.addView(it, mp(6)) }
+        if (col.childCount > 0) hintBox.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /** «Включите автозаполнение» — над паролями, пока автозаполнение не включено. */
+    private fun autofillCard(): View? {
+        if (tab != Tab.PASSWORDS || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+        val am = getSystemService(android.view.autofill.AutofillManager::class.java) ?: return null
+        if (am.hasEnabledAutofillServices() || !am.isAutofillSupported) return null
+        val sk = skin
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            tag = "cp_hint_autofill"
+            setPadding(dp(14), dp(6), dp(6), dp(6))
+            background = if (sk != null) CvSkinWindow.drawable(context, sk) else uk.zjd.cloudpass.Hints.box(context, null, null, emptyList()).background
+            addView(TextView(context).apply {
+                text = getString(R.string.cp_autofill_hint, Brand.get(this@HomeActivity).name)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                if (sk != null) setTextColor(sk.text.toInt())
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(com.google.android.material.button.MaterialButton(context, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+                text = getString(R.string.cp_autofill_on); isAllCaps = false
+                if (sk != null) setTextColor(sk.accent.toInt())
+                setOnClickListener {
+                    runCatching {
+                        startActivity(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).setData(Uri.parse("package:$packageName")))
                     }
-                })
-                addView(TextView(context).apply {
-                    text = "✕"; setPadding(dp(10), dp(6), dp(10), dp(6))
-                    if (sk != null) setTextColor(sk.dim.toInt())
-                    setOnClickListener { HomeData.closeAutofillHint(this@HomeActivity); renderHint() }
-                })
+                }
             })
-        })
+        }
     }
 
     // ── меню ──
@@ -440,8 +494,7 @@ class HomeActivity : DatabaseLockActivity() {
         val cur = modes.indexOf(HomeData.sortMode(this, tab))
         AlertDialog.Builder(this).setTitle(R.string.cp_sort)
             .setSingleChoiceItems(names, cur) { d, i ->
-                HomeData.setSortMode(this, tab, modes[i]); render(); d.dismiss()
-                if (modes[i] == SortMode.MANUAL) toast(getString(R.string.cp_sort_manual_hint))
+                HomeData.setSortMode(this, tab, modes[i]); render(); d.dismiss() // «тяните за ≡» — в подсказке над списком
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 

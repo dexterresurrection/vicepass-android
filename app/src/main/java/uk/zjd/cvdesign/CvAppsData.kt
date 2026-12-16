@@ -5,8 +5,13 @@
 //
 //   val cat = CvApps.load(cacheFile)                       // в фоне (сеть); null — нет ни сети, ни кэша
 //   val items = CvApps.list(cat, CvApps.Line.VICE, CvApps.Platform.ANDROID, current = setOf("vice-vpn", "app"))
-//   items[0].files[0].links()                               // [«Скачать» → get.html] → url
+//   items[0].files[0].links()                               // одна ссылка «Скачать» (+ «Наш сервер (админ)» при admin = true)
 //   CvApps.viaGetPage(url, name)                            // APK из WebView — через get.html во внешнем браузере
+//   CvDownload.sources(file, cat, vpn) / CvDownload.download(…) — своя загрузка (автообновление): GitHub или РУ-зеркало
+//
+// Владелец 04.12.2026: одна ссылка https://cvpn-dl.firsts3.ru/get.html?p=<продукт>&f=<вид> — страница сама проверяет, открывается
+// ли GitHub, и ведёт туда или на РУ-зеркало; наш сервер людям не показывается (только админам). Список Vice-продуктов всегда
+// (Cloud — тема), Cloud-линия — только для «Оригинальных версий». downloads.json и значки — из РУ-бакета, запасной путь — наш сервер.
 package uk.zjd.cvdesign
 
 import java.io.File
@@ -18,10 +23,12 @@ object CvApps {
     enum class Line { VICE, CLOUD }
     enum class Platform { ANDROID, WINDOWS, ANY }
 
-    // РУ-бакет первым: открывается из России без VPN (П1 владельца 04.12.2026)
-    val SOURCES = listOf("https://cvpn-dl.firsts3.ru/downloads.json", "https://cabinet.zjd.uk/app/downloads.json")
-    const val BASE = "https://cabinet.zjd.uk/app/"
-    const val GET = "https://cabinet.zjd.uk/app/get.html"
+    const val BUCKET = "https://cvpn-dl.firsts3.ru/"
+    val SOURCES = listOf("${BUCKET}downloads.json", "https://cabinet.zjd.uk/app/downloads.json")
+    const val BASE = "${BUCKET}app/"                      // значки в бакете
+    const val BASE_SERVER = "https://cabinet.zjd.uk/app/" // запасной адрес значков
+    const val GET = "${BUCKET}get.html"
+    const val PROBE_URL = "https://github.com/dexterresurrection/cloudvpn-downloads/releases/download/probe/probe.txt"
     const val DAY_MS = 24L * 3600 * 1000
 
     val ORDER = listOf("app", "windows", "zapret", "social", "social-win", "messenger", "messenger-win", "mail", "mail-win",
@@ -44,19 +51,28 @@ object CvApps {
         "vice-wave-win" to "vice-wave", "vice-pass-win" to "vice-pass", "vice-talk-win" to "vice-talk",
         "vice-ai-win" to "vice-ai")
 
-    class AppFile(val label: String, val name: String, val size: Long, val github: String?, val bucket: String?, val server: String?) {
-        /** Одна ссылка (П1 владельца 04.12.2026): страница get.html сама выберет GitHub или РУ-зеркало; наш сервер людям не показываем. */
-        fun links(): List<Triple<String, String, String>> {
-            if (github == null && bucket == null) return emptyList()
-            fun q(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
-            val url = "https://cvpn-dl.firsts3.ru/get.html?" + listOfNotNull(github?.let { "g=" + q(it) }, bucket?.let { "b=" + q(it) }, "n=" + q(name)).joinToString("&")
-            return listOf(Triple("Скачать", "Download", url))
-        }
+    class AppFile(val label: String, val name: String, val size: Long, val github: String?, val bucket: String?, val server: String?,
+                  val key: String = "", val flavor: String = "", val sha256: String? = null) {
+        /** Одна ссылка (ru-подпись, en-подпись, url): страница get.html сама выберет GitHub или РУ-зеркало.
+         *  Наш сервер — только [admin] (сборка или аккаунт админа). */
+        fun links(admin: Boolean = false): List<Triple<String, String, String>> = listOfNotNull(
+            if (github != null || bucket != null) Triple("Скачать", "Download", oneLink()) else null,
+            if (admin) server?.let { Triple("Наш сервер (админ)", "Our server (admin)", it) } else null,
+        )
+        /** get.html?p=<продукт>&f=<вид> — одна ссылка для человека (внешний браузер, бот, сайт). */
+        fun oneLink(): String = GET + "?p=" + URLEncoder.encode(key, "UTF-8") +
+            (if (flavor.isNotEmpty()) "&f=" + URLEncoder.encode(flavor, "UTF-8") else "")
     }
 
-    class Item(val key: String, val title: String, val emoji: String, val version: String, val files: List<AppFile>, val vice: Boolean, val icon: String)
+    class Item(val key: String, val title: String, val emoji: String, val version: String, val files: List<AppFile>, val vice: Boolean,
+               val icon: String, val icon2: String = "")
 
-    class Catalog(val products: Map<String, Map<String, Any?>>, val pairs: Map<String, String>)
+    /** [probe] — файл-проба GitHub и срок в мс из downloads.json (поле probe), по нему CvDownload выбирает источник. */
+    /** [archived] — lines.archived (программы из архива: без originals не показываются, с originals — в конце);
+     *  [order] — lines.order (порядок ключей по списку владельца, первым Vice VPN; нет — прежний ORDER). */
+    class Catalog(val products: Map<String, Map<String, Any?>>, val pairs: Map<String, String>,
+                  val probe: Pair<String, Int> = PROBE_URL to 3000,
+                  val archived: Set<String> = emptySet(), val order: List<String> = emptyList())
 
     // ── загрузка ──
 
@@ -101,7 +117,13 @@ object CvApps {
         val prods = (root["products"] as? Map<String, Any?>)?.mapValues { it.value as? Map<String, Any?> ?: emptyMap() } ?: return null
         val pairs = ((root["lines"] as? Map<String, Any?>)?.get("vice") as? Map<String, Any?>)?.mapValues { (it.value as? String).orEmpty() }
             ?: VICE_PAIRS
-        Catalog(prods, pairs)
+        val pr = root["probe"] as? Map<String, Any?>
+        val probe = ((pr?.get("github") as? String)?.takeIf { it.startsWith("https://github.com/") } ?: PROBE_URL) to
+            ((pr?.get("ms") as? Number)?.toInt()?.coerceIn(500, 10_000) ?: 3000)
+        val lines = root["lines"] as? Map<String, Any?>
+        val archived = (lines?.get("archived") as? List<Any?>)?.mapNotNull { it as? String }?.toSet().orEmpty()
+        val order = (lines?.get("order") as? List<Any?>)?.mapNotNull { it as? String }.orEmpty()
+        Catalog(prods, pairs, probe, archived, order)
     }.getOrNull()
 
     // ── список ──
@@ -118,7 +140,9 @@ object CvApps {
         }
     }
 
-    fun list(cat: Catalog, line: Line, platform: Platform, current: Set<String> = emptySet()): List<Item> {
+    /** Список для плашки. Без [originals] — всегда линия Vice (владелец 04.12.2026: Cloud — тема); [line] тогда не важна. */
+    fun list(cat: Catalog, line: Line, platform: Platform, current: Set<String> = emptySet(), originals: Boolean = false): List<Item> {
+        @Suppress("NAME_SHADOWING") val line = if (originals) line else Line.VICE
         val prods = cat.products
         val pairs = cat.pairs
         val published = { k: String -> files(prods[k]).isNotEmpty() }
@@ -133,24 +157,34 @@ object CvApps {
         }
         if (line == Line.VICE) for ((v, c) in pairs) if (c.isEmpty() && published(v)) keys += v
         val out = ArrayList<Item>()
-        for (key in keys) {
+        for (key in arrange(keys, cat, originals)) {
             if (key in current || pairs[key] in current || viceOf[key] in current) continue
             val p = prods[key] ?: continue
             val fs = files(p).mapNotNull { f ->
                 val name = f["name"] as? String ?: return@mapNotNull null
                 if (!fits(name, platform)) return@mapNotNull null
                 AppFile((f["label"] as? String) ?: name, name, (f["size"] as? Number)?.toLong() ?: 0L,
-                    f["github"] as? String, f["bucket"] as? String, f["server"] as? String)
+                    f["github"] as? String, f["bucket"] as? String, f["server"] as? String,
+                    key, (f["flavor"] as? String).orEmpty(), f["sha256"] as? String)
             }
             if (fs.isEmpty()) continue
             val title = (p["title"] as? String) ?: key
             val emoji = title.substringBefore(' ', "")
             val clean = title.dropWhile { !it.isLetterOrDigit() }.trim()
             val vice = key in pairs
-            val icon = if (vice) "${BASE}vice/${ICON_VICE[key] ?: key}-256.png" else BASE + (ICON_CLOUD[key] ?: "cloudvpn-icon.png")
-            out += Item(key, clean, emoji, (p["version"] as? String).orEmpty(), fs, vice, icon)
+            val rel = if (vice) "vice/${ICON_VICE[key] ?: key}-256.png" else ICON_CLOUD[key] ?: "cloudvpn-icon.png"
+            out += Item(key, clean, emoji, (p["version"] as? String).orEmpty(), fs, vice, BASE + rel, BASE_SERVER + rel)
         }
         return out
+    }
+
+    /** Порядок lines.order (ключи вне его — после, в прежнем порядке); архив lines.archived — без [originals] убран, с ним — в конце. */
+    private fun arrange(keys: List<String>, cat: Catalog, originals: Boolean): List<String> {
+        val rank = HashMap<String, Int>()
+        cat.order.forEachIndexed { i, k -> rank.putIfAbsent(k, i) }
+        val sorted = keys.withIndex().sortedBy { rank[it.value] ?: (cat.order.size + it.index) }.map { it.value }
+        val live = sorted.filter { it !in cat.archived }
+        return if (originals) live + sorted.filter { it in cat.archived } else live
     }
 
     /** APK из WebView скачивается во внешнем браузере — через страницу get.html, как в боте. */

@@ -118,6 +118,9 @@ object HomeData {
     fun setSortMode(ctx: Context, tab: Tab, m: SortMode) { prefs(ctx).edit().putString("sort_${tab.key}", m.key).apply() }
     fun autofillHintClosed(ctx: Context) = prefs(ctx).getBoolean("autofill_hint_closed", false)
     fun closeAutofillHint(ctx: Context) { prefs(ctx).edit().putBoolean("autofill_hint_closed", true).apply() }
+    /** «Перенести пароли из другого менеджера» с первого экрана: когда хранилище откроется — сразу экран переноса (шаг 2). */
+    fun importAfterOpen(ctx: Context) = prefs(ctx).getBoolean("import_after_open", false)
+    fun setImportAfterOpen(ctx: Context, on: Boolean) { prefs(ctx).edit().putBoolean("import_after_open", on).commit() }
     fun lastTab(ctx: Context): Tab = if (prefs(ctx).getString("tab", "p") == "t") Tab.TOKENS else Tab.PASSWORDS
     fun setLastTab(ctx: Context, t: Tab) { prefs(ctx).edit().putString("tab", t.key).apply() }
 }

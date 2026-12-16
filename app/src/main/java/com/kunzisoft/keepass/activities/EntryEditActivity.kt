@@ -195,6 +195,8 @@ class EntryEditActivity : DatabaseLockActivity() {
         lockView = findViewById(R.id.lock_button)
         validateButton = findViewById(R.id.entry_edit_validate)
         loadingView = findViewById(R.id.loading)
+        // Cloud Pass: постоянная подсказка вместо одноразового «обучения» (хранилище простого режима)
+        uk.zjd.cloudpass.Hints.aboveContent(this, R.id.entry_edit_content, getString(R.string.cp_tip_edit))
 
         setSupportActionBar(entryEditAddToolBar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

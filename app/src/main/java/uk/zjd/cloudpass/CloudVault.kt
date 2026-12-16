@@ -147,6 +147,10 @@ object CloudVault {
      * Перед открытием (в фоне): подтянуть серверную версию, если она новее. [loaded] — база уже открыта, файл не трогаем.
      * READY — можно открывать файл; NO_VAULT — ни на устройстве, ни на сервере нет (предложить создать).
      */
+    /** «Нет связи с сервером: …»; у Vice-аккаунта с выключенным Pass — сама надпись «скоро включим» (это не связь). */
+    private fun offlineText(ctx: Context, e: Exception): String =
+        if (Cabinet.viceOff(e)) e.message.orEmpty() else ctx.getString(R.string.cp_offline, e.message.orEmpty())
+
     fun prepareOpen(ctx: Context, loaded: Boolean = false): Opening = synchronized(lock) { prepareLocked(ctx, loaded) }
 
     private fun prepareLocked(ctx: Context, loaded: Boolean): Opening {
@@ -156,7 +160,7 @@ object CloudVault {
         if (!uk.zjd.cloudpass.remote.Remotes.configured(ctx)) return if (f.exists()) Opening.READY else Opening.LOGIN
         val r = remote(ctx)
         val m = try { bind(ctx, true, r); r.meta() } catch (e: Exception) {
-            setState(ctx, error = ctx.getString(R.string.cp_offline, e.message.orEmpty()))
+            setState(ctx, error = offlineText(ctx, e))
             if (f.exists()) return Opening.OFFLINE
             throw e
         }
@@ -315,7 +319,7 @@ object CloudVault {
             }
         } catch (e: Exception) {
             Log.w(TAG, "pull", e)
-            setState(app, error = app.getString(R.string.cp_offline, e.message.orEmpty()))
+            setState(app, error = offlineText(app, e))
         }
     }
 

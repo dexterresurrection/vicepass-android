@@ -47,12 +47,12 @@ class CloudSetupActivity : StylishActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val brand = Brand.get(this)
+        Cabinet.init(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
         col.addView(TextView(this).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); text = getString(R.string.cp_cloud_intro); alpha = 0.85f
         })
-        col.addView(option("☁️", getString(R.string.cp_cloud_ours, brand.serviceName), getString(R.string.cp_cloud_ours_text)) { chooseOurs() })
+        col.addView(option("☁️", getString(R.string.cp_cloud_ours, Cabinet.account.title), getString(R.string.cp_cloud_ours_text)) { chooseOurs() })
         col.addView(option("🟡", getString(R.string.cp_cloud_yandex), getString(R.string.cp_cloud_yandex_text)) { webdavDialog(true) })
         col.addView(option("📁", getString(R.string.cp_cloud_google), getString(R.string.cp_cloud_google_text)) { safDialog() })
         col.addView(option("🐙", "GitHub", getString(R.string.cp_cloud_github_text)) { githubDialog() })

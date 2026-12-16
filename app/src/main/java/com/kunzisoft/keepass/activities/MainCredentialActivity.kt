@@ -119,6 +119,13 @@ class MainCredentialActivity : DatabaseModeActivity() {
 
     private val mPasswordActivityEducation = PasswordActivityEducation(this)
 
+    /**
+     * Cloud Pass: хранилище простого режима (CloudVault) — экран простыми словами с постоянными подсказками
+     * (uk.zjd.cloudpass.SimpleUnlock), без имени файла, файла-ключа и одноразового «обучения» KeePassDX.
+     */
+    var simpleVault = false
+        private set
+
     // Manage keyfile selection
     private var openFileResultLauncher: ExternalFileHelper.OpenFileResultLauncher = registerOpenFile { uri ->
         uri?.let {
@@ -150,6 +157,9 @@ class MainCredentialActivity : DatabaseModeActivity() {
         coordinatorLayout = findViewById(R.id.activity_password_coordinator_layout)
         // Cloud Pass: тема оформления — небо и сцена без движения за полем пароля, карточка ввода — окно темы
         uk.zjd.cloudpass.SkinScreens.credential(this)
+        val launchedUri: Uri? = if (intent?.action == VIEW_INTENT) intent?.data else intent?.getParcelableExtraCompat<Uri>(KEY_FILENAME)
+        simpleVault = uk.zjd.cloudpass.CloudVault.isCloud(this, launchedUri)
+        if (simpleVault) uk.zjd.cloudpass.SimpleUnlock.apply(this, intent?.getBooleanExtra(KEY_CP_FOUND, false) == true)
 
         mainCredentialView.keyFileSelectionView.setOpenFileClickListener(this, openFileResultLauncher)
 
@@ -210,7 +220,7 @@ class MainCredentialActivity : DatabaseModeActivity() {
                 launch {
                     mMainCredentialViewModel.databaseFileUIState.collect { state ->
                         infoContainerView?.isVisible = state.showFileRevokedErrorMessage
-                        filenameView?.text = state.fileName
+                        filenameView?.text = if (simpleVault) getString(R.string.cp_unlock_vault) else state.fileName
                         state.keyFileUri?.let {
                             mainCredentialView.populateKeyFileView(it)
                         }
@@ -520,13 +530,19 @@ class MainCredentialActivity : DatabaseModeActivity() {
         val inflater = menuInflater
         // Read menu
         inflater.inflate(R.menu.open_file, menu)
-        if (mMainCredentialViewModel.isReadOnlyToggleAllowed()) {
+        if (simpleVault) {
+            // простой режим: «только чтение» и «проверка пользователя» — непонятные значки без подписи; они есть в «Для опытных»
+            menu.removeItem(R.id.menu_open_file_read_mode_key)
+            menu.removeItem(R.id.menu_open_file_user_verification_mode_key)
+        } else if (mMainCredentialViewModel.isReadOnlyToggleAllowed()) {
             changeDatabaseReadModeIcon(menu.findItem(R.id.menu_open_file_read_mode_key))
         } else {
             menu.removeItem(R.id.menu_open_file_read_mode_key)
         }
 
-        if (mMainCredentialViewModel.isUserVerificationToggleAllowed()) {
+        if (simpleVault) {
+            // уже убраны выше
+        } else if (mMainCredentialViewModel.isUserVerificationToggleAllowed()) {
             changeUserVerificationModeIcon(
                 menu.findItem(R.id.menu_open_file_user_verification_mode_key)
             )
@@ -548,6 +564,8 @@ class MainCredentialActivity : DatabaseModeActivity() {
     // To fix multiple view education
     private var performedEductionInProgress = false
     private fun launchEducation(menu: Menu) {
+        // простой режим: вместо одноразовых всплывающих подсказок — постоянные на самом экране (SimpleUnlock)
+        if (simpleVault) return
         if (!performedEductionInProgress) {
             performedEductionInProgress = true
             // Show education views
@@ -704,6 +722,8 @@ class MainCredentialActivity : DatabaseModeActivity() {
         private const val VIEW_INTENT = "android.intent.action.VIEW"
 
         private const val KEY_PASSWORD = "password"
+        /** Cloud Pass: хранилище только что нашлось в аккаунте — подсказка «введите мастер-пароль с другого устройства». */
+        private const val KEY_CP_FOUND = "cp_found_in_cloud"
         private const val KEY_LAUNCH_IMMEDIATELY = "launchImmediately"
 
         private fun buildAndLaunchIntent(
@@ -736,6 +756,15 @@ class MainCredentialActivity : DatabaseModeActivity() {
             hardwareKey: HardwareKey?
         ) {
             buildAndLaunchIntent(activity, databaseFile, keyFile, hardwareKey) { intent ->
+                activity.startActivity(intent)
+            }
+        }
+
+        /** Cloud Pass: хранилище простого режима; [found] — только что нашлось в аккаунте. */
+        @Throws(FileNotFoundException::class)
+        fun launchSimple(activity: Activity, databaseFile: Uri, found: Boolean) {
+            buildAndLaunchIntent(activity, databaseFile, null, null) { intent ->
+                if (found) intent.putExtra(KEY_CP_FOUND, true)
                 activity.startActivity(intent)
             }
         }

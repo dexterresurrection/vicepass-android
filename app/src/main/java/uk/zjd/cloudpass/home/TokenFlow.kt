@@ -47,6 +47,14 @@ object TokenFlow {
         return l to e
     }
 
+    /** Постоянная подсказка в окне добавления (мелкий текст, не всплывает и не исчезает). */
+    private fun HomeActivity.tip(text: String, top: Int = 6) = TextView(this).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        alpha = 0.85f
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(top) }
+    }
+
     // ── пароль ──
 
     fun passwordDialog(a: HomeActivity) = with(a) {
@@ -60,7 +68,10 @@ object TokenFlow {
         val note = input(getString(R.string.cp_add_note), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
         site.first.tag = "cp_add_site"; login.first.tag = "cp_add_login"; pass.first.tag = "cp_add_password"
         val dlg = AlertDialog.Builder(this).setTitle(R.string.cp_add_password)
-            .setView(box(site.first, login.first, pass.first, gen, note.first))
+            .setView(android.widget.ScrollView(this).apply {
+                addView(box(tip(getString(R.string.cp_add_pw_hint), 0), site.first, login.first, pass.first, gen,
+                    tip(getString(R.string.cp_add_pw_gen_hint), 0), note.first, tip(getString(R.string.cp_add_pw_do), 10)))
+            })
             .setPositiveButton(R.string.cp_save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -96,15 +107,30 @@ object TokenFlow {
 
     // ── токен ──
 
+    /** «Добавить токен»: способы, у каждого — когда он нужен (подсказка на самом окне, не исчезает). */
     fun tokenSheet(a: HomeActivity) = with(a) {
         val items = listOf(
-            getString(R.string.cp_token_scan) to { scan() },
-            getString(R.string.cp_token_manual) to { manualDialog(this) },
-            getString(R.string.cp_token_paste) to { pasteLink(this) },
-            getString(R.string.cp_import_ga) to { scan(migration = true) },
+            Triple(getString(R.string.cp_token_scan), getString(R.string.cp_token_scan_text)) { scan() },
+            Triple(getString(R.string.cp_token_manual), getString(R.string.cp_token_manual_text)) { manualDialog(this) },
+            Triple(getString(R.string.cp_token_paste), getString(R.string.cp_token_paste_text)) { pasteLink(this) },
+            Triple(getString(R.string.cp_import_ga), getString(R.string.cp_import_ga_text)) { scan(migration = true) },
         )
-        AlertDialog.Builder(this).setTitle(R.string.cp_add_token)
-            .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
+        var dlg: AlertDialog? = null
+        val col = box(tip(getString(R.string.cp_tok_how), 0))
+        val tv = TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }
+        for ((title, text, act) in items) {
+            col.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                setBackgroundResource(tv.resourceId)
+                isClickable = true
+                addView(TextView(context).apply { this.text = title; setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f); setTypeface(typeface, android.graphics.Typeface.BOLD) })
+                addView(TextView(context).apply { this.text = text; setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); alpha = 0.8f })
+                setOnClickListener { dlg?.dismiss(); act() }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        dlg = AlertDialog.Builder(this).setTitle(R.string.cp_add_token)
+            .setView(android.widget.ScrollView(this).apply { addView(col) })
             .setNegativeButton(android.R.string.cancel, null).show()
         Unit
     }
@@ -129,7 +155,7 @@ object TokenFlow {
             algo, digits.first, period.first).apply { setPadding(0, 0, 0, 0); visibility = View.GONE }
         more.setOnCheckedChangeListener { _, on -> extra.visibility = if (on) View.VISIBLE else View.GONE }
         val dlg = AlertDialog.Builder(this).setTitle(R.string.cp_token_manual)
-            .setView(android.widget.ScrollView(this).apply { addView(box(issuer.first, account.first, key.first, more, extra)) })
+            .setView(android.widget.ScrollView(this).apply { addView(box(tip(getString(R.string.cp_token_manual_hint), 0), issuer.first, account.first, key.first, more, extra)) })
             .setPositiveButton(R.string.cp_save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .show()

@@ -21,7 +21,7 @@
     <string name="cp_conflict">Version conflict</string>
     <string name="cp_check_update">Check for updates</string>
     <string name="cp_no_update">You have the latest version</string>
-    <string name="cp_privacy_note">The server keeps only the KeePass file (KDBX) encrypted with your master password and up to 20 previous versions. The master password cannot be recovered: write it down. The file opens in any KeePass app.</string>
+    <string name="cp_privacy_note">The server keeps only your vault, encrypted with your master password, and up to 20 previous versions. The master password cannot be recovered: write it down. The file opens in any KeePass app.</string>
     <string name="cp_logout">Sign out</string>
     <string name="cp_login">Sign in through the cabinet</string>
     <string name="cp_not_logged">You are not signed in: the vault is only on this device</string>

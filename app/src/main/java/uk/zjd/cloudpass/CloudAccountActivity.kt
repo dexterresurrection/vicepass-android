@@ -57,13 +57,30 @@ class CloudAccountActivity : StylishActivity() {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
     }
 
+    /** Постоянная подсказка под кнопкой: для чего она (мелким текстом, не исчезает). */
+    private fun tip(text: String) = TextView(this).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+        alpha = 0.8f
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2); bottomMargin = dp(4) }
+    }
+    private lateinit var loginTip: TextView
+    private lateinit var accountWhich: TextView
+    private lateinit var historyTip: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Cabinet.init(this)
         val brand = Brand.get(this)
         col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
         col.addView(text(22f, true).apply { text = brand.name })
-        col.addView(text(14f).apply { text = getString(R.string.cp_account_intro, brand.serviceName) })
+        col.addView(text(14f).apply { text = getString(R.string.cp_account_intro, Cabinet.account.title) })
+        // какой аккаунт (Vice VPN или Cloud VPN); другой — выйти и войти снова, выбор в окне входа
+        accountWhich = text(13f).apply { alpha = 0.85f; tag = "cp_account_which" }
+        col.addView(accountWhich)
+        col.addView(Hints.box(this, null, null, listOf(getString(R.string.cp_acc_hint)), "cp_hint_account").apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+        })
         account = text(15f, true)
         col.addView(account)
         status = text(14f)
@@ -71,15 +88,23 @@ class CloudAccountActivity : StylishActivity() {
         cloudLine = text(14f)
         col.addView(cloudLine)
         col.addView(button(getString(R.string.cp_change_cloud)) { startActivity(Intent(this, CloudSetupActivity::class.java)) })
+        col.addView(tip(getString(R.string.cp_acc_change_hint, Cabinet.account.title)))
         loginBtn = button("", primary = true) { if (Cabinet.loggedIn) confirmLogout() else login() }
         col.addView(loginBtn)
+        loginTip = tip(getString(R.string.cp_acc_login_hint))
+        col.addView(loginTip)
         col.addView(button(getString(R.string.cp_sync_now)) { syncNow() })
+        col.addView(tip(getString(R.string.cp_acc_sync_hint)))
         historyBtn = button(getString(R.string.cp_history)) { history() }
         col.addView(historyBtn)
+        historyTip = tip(getString(R.string.cp_acc_history_hint))
+        col.addView(historyTip)
         col.addView(button(getString(R.string.cp_conflict)) { conflict() })
+        col.addView(tip(getString(R.string.cp_acc_conflict_hint)))
         col.addView(button(getString(R.string.cp_check_update)) {
             Updater.offer(this, force = true) { toast(getString(R.string.cp_no_update)) }
         })
+        col.addView(tip(getString(R.string.cp_acc_update_hint)))
         // статистика без окна-вопроса (владелец 04.12.2026): включена сама (в ЕС/ЕЭЗ/GB/CH — выключена, пока не включат), здесь выключатель
         uk.zjd.appstat.AppStat.get()?.let { st ->
             col.addView(androidx.appcompat.widget.SwitchCompat(this).apply {
@@ -94,11 +119,12 @@ class CloudAccountActivity : StylishActivity() {
         col.addView(Plates.appsPlate(this).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) }
         })
+        // отступ сверху — у самой плашки: скрытая плашка не оставляет пустой полосы
         val adBox = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         col.addView(adBox)
-        Plates.showAd(adBox)
+        Plates.showAd(adBox, topDp = 12)
         val bar = com.google.android.material.appbar.MaterialToolbar(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -143,10 +169,14 @@ class CloudAccountActivity : StylishActivity() {
     private fun render() {
         val kind = uk.zjd.cloudpass.remote.Remotes.kind(this)
         val ours = kind == uk.zjd.cloudpass.remote.Remotes.OURS
-        cloudLine.text = getString(R.string.cp_cloud_where, if (ours) getString(R.string.cp_cloud_ours, Brand.get(this).serviceName)
+        accountWhich.text = getString(R.string.cp_account_which, Cabinet.account.title, Cabinet.account.bot) +
+            if (!Cabinet.loggedIn) "\n" + getString(R.string.cp_acc_pick_hint, Cabinet.account.bot) else ""
+        cloudLine.text = getString(R.string.cp_cloud_where, if (ours) getString(R.string.cp_cloud_ours, Cabinet.account.title)
             else uk.zjd.cloudpass.remote.Remotes.label(this))
         loginBtn.visibility = if (ours) android.view.View.VISIBLE else android.view.View.GONE
         historyBtn.visibility = loginBtn.visibility
+        loginTip.visibility = if (ours && !Cabinet.loggedIn) android.view.View.VISIBLE else android.view.View.GONE
+        historyTip.visibility = loginBtn.visibility
         val logged = Cabinet.loggedIn
         loginBtn.text = getString(if (logged) R.string.cp_logout else R.string.cp_login)
         if (!ours) account.text = ""

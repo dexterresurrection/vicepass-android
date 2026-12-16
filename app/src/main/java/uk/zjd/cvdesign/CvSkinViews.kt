@@ -376,6 +376,23 @@ object CvSkinPicker {
         }
         group("Vice", if (russian) "Майами 80-х: неон, закаты, океан" else "Miami in the 80s: neon, sunsets, ocean", list.filter { it.viceGroup })
         group(if (russian) "Классические" else "Classic", if (russian) "Линия Cloud: значок и имена — Cloud" else "Cloud line: Cloud icon and names", list.filter { !it.viceGroup })
+        // в новогодней теме — «Снег и огоньки» (анимации праздника); лист не закрывается
+        if (current.xmas && !CvSeason.hosted()) {
+            val fxRow = TextView(activity).apply {
+                setTextColor(fg); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+                background = GradientDrawable().apply { cornerRadius = dp(14f).toFloat(); setStroke(dp(1f).coerceAtLeast(1), (fg and 0xFFFFFF) or 0x80000000.toInt()) }
+                isClickable = true
+                isFocusable = true
+            }
+            fun fxUpd() {
+                fxRow.text = "❄ " + CvSeason.fxTitle(russian) + if (CvSeason.fx) "   ✓" else ""
+                fxRow.isSelected = CvSeason.fx
+            }
+            fxRow.setOnClickListener { CvSeason.setFx(!CvSeason.fx); fxUpd() }
+            fxUpd()
+            col.addView(fxRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4f); bottomMargin = dp(6f) })
+        }
         scroll.addView(col)
         dim.addView(scroll, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { topMargin = dp(48f) })
         root.addView(dim, FrameLayout.LayoutParams(-1, -1))

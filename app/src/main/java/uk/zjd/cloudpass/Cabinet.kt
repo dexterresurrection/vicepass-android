@@ -25,13 +25,19 @@ enum class PollState { PENDING, DONE, EXPIRED }
  * Refresh-токен хранится зашифрованным ключом из Android Keystore. Мастер-пароль хранилища сюда не попадает никогда.
  */
 object Cabinet {
-    private const val ORIGIN1 = "https://cabinet.zjd.uk"
-    private const val ORIGIN2 = "https://cabinet.0nn.us"
     private const val PREFS = "cloudpass_cabinet"
     private const val KEY_ALIAS = "cloudpass_cabinet"
 
     private var prefs: SharedPreferences? = null
-    @Volatile private var origin = ORIGIN1
+    /**
+     * Чей кабинет: Vice VPN или Cloud VPN. Без входа — по линии программы (Vice Pass → Vice, Cloud Pass → Cloud) или
+     * выбранный человеком; вошедшие до 0.2.5 — Cloud (Pass умел только его).
+     */
+    @Volatile var account = CabinetAccount.CLOUD
+        private set
+    @Volatile private var origin = CabinetAccount.CLOUD.origins[0]
+    /** Понятный текст, когда у Vice-бота Pass выключен (403 на pass-token) — VICE-ACCOUNTS.md п.5: надпись, не ошибка. */
+    @Volatile private var viceSoonText = "Vice-аккаунт для Pass скоро включим"
     @Volatile private var refresh: String? = null
     @Volatile private var access: String? = null
     @Volatile private var accessUntil = 0L
@@ -45,7 +51,29 @@ object Cabinet {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = p
         refresh = p.getString("refresh", null)?.let { unseal(it) }
+        account = CabinetAccount.of(p.getString("account", null))
+            ?: if (p.contains("refresh") || !Brand.get(context).vice) CabinetAccount.CLOUD else CabinetAccount.VICE
+        origin = account.origins[0]
+        viceSoonText = context.getString(com.kunzisoft.keepass.R.string.cp_vice_soon)
     }
+
+    /** Выбор аккаунта на экране входа; с входом — нельзя (сначала выйти). */
+    fun choose(acc: CabinetAccount) {
+        if (acc == account) return
+        if (loggedIn) throw CabinetError(409, "Сначала выйдите из аккаунта ${account.title}")
+        account = acc
+        origin = acc.origins[0]
+        access = null
+        accessUntil = 0
+        PassApi.forget()
+        prefs?.edit()?.putString("account", acc.id)?.apply()
+    }
+
+    /** Pass у Vice-бота пока выключен: кабинет ответил 403 на pass-token. */
+    fun viceOff(e: Throwable?): Boolean = account == CabinetAccount.VICE && e is CabinetError && e.code == 403
+
+    /** Ошибка кабинета на pass-token для людям понятного текста: у Vice — «скоро включим», не «ответ 403». */
+    fun passTokenError(e: CabinetError): CabinetError = if (viceOff(e)) CabinetError(403, viceSoonText) else e
 
     private fun secretKey(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -78,6 +106,7 @@ object Cabinet {
         val e = prefs?.edit() ?: return
         val sealed = refreshToken?.let { seal(it) }
         if (sealed == null) e.remove("refresh") else e.putString("refresh", sealed)
+        e.putString("account", account.id) // вход — в кабинете этого аккаунта; после перезапуска — он же
         e.apply()
     }
 
@@ -86,9 +115,14 @@ object Cabinet {
         PassApi.forget()
     }
 
-    /** Для проверки в эмуляторе: `adb shell setprop debug.cloudpass.cabinet http://10.0.2.2:8780` (без adb не задать). */
+    /**
+     * Для проверки в эмуляторе: `adb shell setprop debug.cloudpass.cabinet http://10.0.2.2:8780` (без adb не задать);
+     * свой кабинет у аккаунта — `debug.cloudpass.cabinet.vice` / `.cloud` (поддельные кабинеты Vice и Cloud рядом).
+     */
     private fun testOrigin(): String = try {
-        (Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, "debug.cloudpass.cabinet") as String).trim()
+        val get = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+        (get.invoke(null, "debug.cloudpass.cabinet." + account.id) as String).trim()
+            .ifEmpty { (get.invoke(null, "debug.cloudpass.cabinet") as String).trim() }
     } catch (_: Exception) { "" }
 
     private fun call(method: String, path: String, body: String?, token: String?): HttpResult {
@@ -98,7 +132,7 @@ object Cabinet {
         return try {
             Net.request(method, "$first/api$path", body?.toByteArray(), headers)
         } catch (e: Exception) {
-            val other = if (first == ORIGIN1) ORIGIN2 else ORIGIN1
+            val other = account.origins.firstOrNull { it != first } ?: account.origins[0]
             val r = Net.request(method, "$other/api$path", body?.toByteArray(), headers)
             origin = other
             r

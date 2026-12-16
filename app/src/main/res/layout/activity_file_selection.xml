@@ -169,12 +169,11 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone"/>
 
+        <!-- отступы — у самой плашки (Plates.showAd), чтобы скрытая плашка не оставляла пустой полосы -->
         <FrameLayout
             android:id="@+id/cp_ads_container"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="12dp"
-            android:paddingTop="6dp"/>
+            android:layout_height="wrap_content"/>
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/file_selection_buttons_container"

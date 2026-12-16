@@ -43,7 +43,7 @@ object PassApi {
     private fun token(force: Boolean): String {
         val t = token
         if (!force && t != null && System.currentTimeMillis() < tokenUntil) return t
-        val o = JSONObject(Cabinet.authed("GET", "/cabinet/app/pass-token"))
+        val o = JSONObject(try { Cabinet.authed("GET", "/cabinet/app/pass-token") } catch (e: CabinetError) { throw Cabinet.passTokenError(e) })
         val nt = o.optString("token")
         if (nt.isEmpty()) throw CabinetError(500, "Кабинет не выдал токен хранилища")
         o.optString("server").takeIf { it.startsWith("https://") || it.startsWith("http://10.0.2.2:") }?.let { server = it.trimEnd('/') }
